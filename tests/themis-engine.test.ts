@@ -205,7 +205,18 @@ async function main() {
 
   await runTest('compareThemisOutputs ho tro so thuc voi sai so 1e-6', () => {
     assert.equal(compareThemisOutputs('3.1415926', '3.14159265'), true);
+    assert.equal(compareThemisOutputs('3.000000', '3'), true);
+    assert.equal(compareThemisOutputs('1e-7', '0'), true);
     assert.equal(compareThemisOutputs('3.14159', '3.15'), false);
+  });
+
+  await runTest('compareThemisOutputs KHONG cham AC nham token bat dau bang so (THUASO 2^1 vs 2^3, phan so, gio, int64)', () => {
+    assert.equal(compareThemisOutputs('2^1 * 3^1\n3', '2^3 * 3^2\n3'), false);
+    assert.equal(compareThemisOutputs('2^3 * 3^2\n3', '2^3 * 3^2\n3'), true);
+    assert.equal(compareThemisOutputs('3/4', '3/7'), false);
+    assert.equal(compareThemisOutputs('12:00', '12:59'), false);
+    assert.equal(compareThemisOutputs('1abc', '1xyz'), false);
+    assert.equal(compareThemisOutputs('1000000000000000001', '1000000000000000002'), false);
   });
 
   await runTest('compareThemisOutputs ho tro khong phan biet hoa thuong cho YES/NO/TRUE/FALSE', () => {

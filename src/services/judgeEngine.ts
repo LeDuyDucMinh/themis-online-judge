@@ -149,6 +149,9 @@ export function compareThemisOutputs(actual: string, expected: string): boolean 
     return false;
   }
 
+  const strictNumberRe = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+  const hasFloatPartRe = /[.eE]/;
+
   for (let i = 0; i < actualTokens.length; i++) {
     const act = actualTokens[i];
     const exp = expectedTokens[i];
@@ -166,10 +169,16 @@ export function compareThemisOutputs(actual: string, expected: string): boolean 
       continue;
     }
 
-    const numAct = parseFloat(act);
-    const numExp = parseFloat(exp);
-    if (!isNaN(numAct) && !isNaN(numExp) && isFinite(numAct) && isFinite(numExp)) {
-      if (Math.abs(numAct - numExp) <= 1e-6) {
+    // Chỉ so sánh sai số thực 1e-6 khi CẢ HAI token là số thuần hợp lệ (tránh parseFloat("2^1") === parseFloat("2^3") === 2)
+    // và có ít nhất 1 token dạng số thực (tránh mất độ chính xác số nguyên 64-bit > 2^53).
+    if (
+      strictNumberRe.test(act) &&
+      strictNumberRe.test(exp) &&
+      (hasFloatPartRe.test(act) || hasFloatPartRe.test(exp))
+    ) {
+      const numAct = Number(act);
+      const numExp = Number(exp);
+      if (Number.isFinite(numAct) && Number.isFinite(numExp) && Math.abs(numAct - numExp) <= 1e-6) {
         continue;
       }
     }
