@@ -239,8 +239,7 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
     for (const es of examSets) {
       const byClass = Boolean(
         es.assignedClassIds.some((cid) => enrolledIds.has(cid)) ||
-          (es.assignedClassNames || []).some((nm) => enrolledNames.has(nm.toLowerCase())) ||
-          (es.id === 'examset_bo_de_so_1' && (es.assignedClassNames || []).length > 0)
+          (es.assignedClassNames || []).some((nm) => enrolledNames.has(nm.toLowerCase()))
       );
       const byCode = unlockedExamSetIds.includes(es.id);
       if (byClass || byCode) {

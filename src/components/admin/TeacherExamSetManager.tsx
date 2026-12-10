@@ -50,7 +50,7 @@ export const TeacherExamSetManager: React.FC<TeacherExamSetManagerProps> = ({
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
 
   // State tạo bộ đề
-  const [createName, setCreateName] = useState('Bộ Đề Số 3');
+  const [createName, setCreateName] = useState('');
   const [createCount, setCreateCount] = useState('10');
   const [createTimeLimit, setCreateTimeLimit] = useState('');
   const [createPattern, setCreatePattern] = useState('Đề số {số}');
