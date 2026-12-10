@@ -6,10 +6,6 @@ import { supabase } from '../../services/supabaseClient';
 import {
   Menu,
   X,
-  Download,
-  RotateCcw,
-  Sun,
-  Moon,
   ArrowLeft,
 } from 'lucide-react';
 
@@ -47,24 +43,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     adminEmail: contextAdminEmail,
     isSuperAdmin,
     logoutAdmin,
-    resetAllData,
-    openConfirmModal,
     setActiveClassId,
     classes,
-    topics,
-    problems,
-    homeBanners,
-    examCountdowns,
     getPendingStudentsInClass,
-    showToast,
-    theme,
-    toggleTheme,
   } = useJudge();
 
   const { examSets } = useUnifiedFeatures();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
 
   const [displayEmail, setDisplayEmail] = useState<string>(() => {
     return contextAdminEmail || storageService.getAdminEmail() || 'leduyducminh@gmail.com';
@@ -99,48 +85,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   const pendingExamSetActionCount = useMemo(() => {
     return examSets.reduce((sum, es) => sum + (es.pendingRequests?.length || 0), 0);
   }, [examSets]);
-
-  const handleExportBackup = () => {
-    try {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        version: 'faminh-gv-v3',
-        classes,
-        topics,
-        problems: problems.map((p) => ({
-          ...p,
-          attachedFile: p.attachedFile
-            ? { name: p.attachedFile.name, size: p.attachedFile.size, type: p.attachedFile.type }
-            : undefined,
-        })),
-        homeBanners,
-        examCountdowns,
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `faminh-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Đã tải bản sao lưu', 'File sao lưu JSON cấu hình lớp, chủ đề và đề bài đã được tải về máy.', 'success');
-    } catch {
-      showToast('Không thể xuất sao lưu', 'Trình duyệt không thể tạo file sao lưu lúc này.', 'error');
-    }
-  };
-
-  const handleResetConfirm = () => {
-    setIsSettingsModalOpen(false);
-    openConfirmModal({
-      title: 'Khôi phục dữ liệu mẫu',
-      message:
-        'Bạn có chắc chắn muốn xóa bộ nhớ tạm trên máy này và khôi phục lại trạng thái mặc định ban đầu không?',
-      confirmLabel: 'Khôi phục',
-      onConfirm: () => resetAllData(),
-    });
-  };
 
   const handleLogout = () => {
     logoutAdmin();
@@ -215,20 +159,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           label: 'Lịch sử nộp bài',
           isActive: currentTab === 'submissions',
           onClick: () => navigate('submissions'),
-        },
-      ],
-    },
-    {
-      groupLabel: 'Hệ thống',
-      items: [
-        {
-          id: 'system_settings',
-          label: 'Cài đặt hệ thống',
-          isActive: isSettingsModalOpen,
-          onClick: () => {
-            setIsSettingsModalOpen(true);
-            setIsMobileMenuOpen(false);
-          },
         },
       ],
     },
@@ -394,101 +324,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <div className="max-w-[1280px] mx-auto w-full">{children}</div>
         </main>
       </div>
-
-      {/* Modal Cài đặt hệ thống hợp nhất (Máy chủ chấm + Giao diện + Sao lưu) */}
-      {isSettingsModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
-          onClick={() => setIsSettingsModalOpen(false)}
-        >
-          <div
-            className="banner-editorial-page w-full max-w-[500px] rounded-xl bg-[#FFFFFF] border border-[#D4D4D8] p-6 shadow-2xl text-[#18181B] space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#D4D4D8]">
-              <div>
-                <h3 className="text-[20px] font-bold text-[#18181B]">Cài đặt hệ thống</h3>
-                <p className="text-[13.5px] text-[#52525B] mt-0.5">
-                  Sao lưu cấu hình lớp học, kho bài và tùy chỉnh giao diện hiển thị.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsSettingsModalOpen(false)}
-                className="p-1 text-[#52525B] hover:text-[#18181B] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              {/* 1. Giao diện Sáng / Tối */}
-              <div className="fj-card-subtle p-4 flex items-center justify-between gap-4">
-                <div className="flex items-start gap-3 min-w-0">
-                  {theme === 'dark' ? (
-                    <Moon className="w-5 h-5 text-[#18181B] shrink-0 mt-0.5" />
-                  ) : (
-                    <Sun className="w-5 h-5 text-[#E07B00] shrink-0 mt-0.5" />
-                  )}
-                  <div className="min-w-0">
-                    <div className="font-semibold text-[14.5px] text-[#18181B]">Chế độ hiển thị</div>
-                    <div className="text-[12.5px] text-[#52525B]">
-                      Đang dùng giao diện <b>{theme === 'dark' ? 'Tối' : 'Sáng (Nền ấm mặc định)'}</b>.
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="px-3.5 py-2 rounded-[8px] border border-[#D4D4D8] bg-[#FFFFFF] hover:border-[#18181B] text-[13px] font-semibold text-[#18181B] transition-colors cursor-pointer shrink-0"
-                >
-                  Đổi sang {theme === 'dark' ? 'Sáng' : 'Tối'}
-                </button>
-              </div>
-
-              {/* 3. Xuất sao lưu JSON */}
-              <div className="fj-card-subtle p-4 flex items-center justify-between gap-4">
-                <div className="flex items-start gap-3 min-w-0">
-                  <Download className="w-5 h-5 text-[#1B8A4B] shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <div className="font-semibold text-[14.5px] text-[#18181B]">Sao lưu dữ liệu JSON</div>
-                    <div className="text-[12.5px] text-[#52525B]">
-                      {classes.length} lớp · {topics.length} chủ đề · {problems.length} bài tập
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleExportBackup}
-                  className="px-3.5 py-2 rounded-[8px] border border-[#D4D4D8] bg-[#FFFFFF] hover:border-[#18181B] text-[13px] font-semibold text-[#18181B] transition-colors cursor-pointer shrink-0"
-                >
-                  Tải về (.json)
-                </button>
-              </div>
-
-              {/* 4. Khôi phục cache cục bộ */}
-              <div className="fj-card-subtle p-4 flex items-center justify-between gap-4">
-                <div className="flex items-start gap-3 min-w-0">
-                  <RotateCcw className="w-5 h-5 text-[#D32F2F] shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <div className="font-semibold text-[14.5px] text-[#18181B]">Xóa bộ nhớ tạm trình duyệt</div>
-                    <div className="text-[12.5px] text-[#52525B]">
-                      Đặt lại cache cục bộ trên máy này và tải lại dữ liệu sạch.
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleResetConfirm}
-                  className="px-3.5 py-2 rounded-[8px] bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[13px] font-semibold transition-colors cursor-pointer shrink-0"
-                >
-                  Khôi phục
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
