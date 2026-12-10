@@ -17,7 +17,6 @@ export type AdminTabType =
   | 'classes'
   | 'problems'
   | 'exam_sets'
-  | 'self_study'
   | 'admin_overview'
   | 'admin_classes'
   | 'admin_topics'
@@ -60,11 +59,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     showToast,
     theme,
     toggleTheme,
-    isLocalPreviewHost,
-    setLocalPreviewRole,
   } = useJudge();
 
-  const { selfStudyPackages, examSets } = useUnifiedFeatures();
+  const { examSets } = useUnifiedFeatures();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
@@ -94,19 +91,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       .catch(() => {});
   }, [contextAdminEmail]);
 
-  // Tổng việc cần xử lý ở Lớp học & Khóa học (hiển thị badge nhỏ trên sidebar)
+  // Tổng việc cần xử lý ở Lớp học (hiển thị badge nhỏ trên sidebar)
   const pendingClassActionCount = useMemo(() => {
-    const classPending = classes.reduce((sum, cls) => sum + getPendingStudentsInClass(cls.id).length, 0);
-    const selfStudyPending = selfStudyPackages.reduce(
-      (sum, pkg) =>
-        sum +
-        pkg.pendingTransfers.length +
-        pkg.questions.filter((q) => q.status === 'pending').length +
-        pkg.pauseRequests.filter((r) => r.status === 'pending').length,
-      0
-    );
-    return classPending + selfStudyPending;
-  }, [classes, getPendingStudentsInClass, selfStudyPackages]);
+    return classes.reduce((sum, cls) => sum + getPendingStudentsInClass(cls.id).length, 0);
+  }, [classes, getPendingStudentsInClass]);
 
   const pendingExamSetActionCount = useMemo(() => {
     return examSets.reduce((sum, es) => sum + (es.pendingRequests?.length || 0), 0);
@@ -162,13 +150,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   };
 
   const handleOpenStudentView = () => {
-    if (isLocalPreviewHost) {
-      setLocalPreviewRole('student');
-      setActiveClassId(null);
-      onResetEditing?.();
-      setCurrentTab('classes');
-      return;
-    }
     if (typeof window !== 'undefined') {
       window.open('/#classes', '_blank');
     }
@@ -206,7 +187,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         },
         {
           id: 'admin_classes',
-          label: 'Lớp học & Khóa học',
+          label: 'Lớp học',
           isActive: currentTab === 'admin_classes',
           badge: pendingClassActionCount > 0 ? pendingClassActionCount : undefined,
           onClick: () => navigate('admin_classes'),
@@ -255,7 +236,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
   const defaultBreadcrumbLabel = (() => {
     if (currentTab === 'admin_overview') return 'Tổng quan';
-    if (currentTab === 'admin_classes') return 'Lớp học & Khóa học';
+    if (currentTab === 'admin_classes') return 'Lớp học';
     if (currentTab === 'admin_topics') return 'Kho học liệu';
     if (isStudentHomeActive) return 'Trang chủ học sinh';
     if (currentTab === 'admin_users') return 'Tài khoản học sinh';

@@ -9,7 +9,6 @@ interface UnifiedJoinCodeModalProps {
   onClose: () => void;
   onJoinedClass?: (classId: string) => void;
   onJoinedExamSet?: () => void;
-  onJoinedSelfStudy?: (courseId: string) => void;
 }
 
 type PaymentStepTarget =
@@ -18,16 +17,14 @@ type PaymentStepTarget =
 
 /**
  * Một hộp thoại nhập mã duy nhất cho Học sinh:
- * - Lớp học: nếu lớp đang gắn STK sẽ hiện bước ảnh STK (phóng to được) rồi gửi chờ GV duyệt; nếu Miễn phí gửi chờ duyệt ngay.
+ * - Lớp học: nếu lớp đang gắn STK sẽ hiện bước ảnh STK rồi gửi chờ GV duyệt; nếu Miễn phí gửi chờ duyệt ngay.
  * - Bộ đề (Luyện đề): bắt buộc có mã + GV duyệt mới được vào (nếu gắn STK sẽ hiện ảnh STK trước khi gửi duyệt).
- * - Khóa học: chuyển thẳng tới khóa học (nếu chưa được duyệt sẽ vào cổng đăng ký / chờ duyệt của khóa).
  */
 export const UnifiedJoinCodeModal: React.FC<UnifiedJoinCodeModalProps> = ({
   isOpen,
   onClose,
   onJoinedClass,
   onJoinedExamSet,
-  onJoinedSelfStudy,
 }) => {
   const {
     classes,
@@ -41,11 +38,8 @@ export const UnifiedJoinCodeModal: React.FC<UnifiedJoinCodeModalProps> = ({
     examSets,
     unlockedExamSetIds,
     pendingExamSetIds,
-    selfStudyPackages,
-    enrolledPackageIds,
     paymentConfig,
     classPaymentSettings,
-    studentEnrollment,
     requestExamSetAccess,
   } = useUnifiedFeatures();
 
@@ -54,7 +48,7 @@ export const UnifiedJoinCodeModal: React.FC<UnifiedJoinCodeModalProps> = ({
   const [errorText, setErrorText] = useState('');
   const [paymentStep, setPaymentStep] = useState<PaymentStepTarget | null>(null);
   const [transferNoteInput, setTransferNoteInput] = useState('');
-  const [parentZaloInput, setParentZaloInput] = useState(studentEnrollment.parentZalo || '');
+  const [parentZaloInput, setParentZaloInput] = useState('');
 
   useEffect(() => {
     if (!isOpen) {
@@ -62,10 +56,8 @@ export const UnifiedJoinCodeModal: React.FC<UnifiedJoinCodeModalProps> = ({
       setErrorText('');
       setPaymentStep(null);
       setIsSubmitting(false);
-    } else {
-      setParentZaloInput(studentEnrollment.parentZalo || '');
     }
-  }, [isOpen, studentEnrollment.parentZalo]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -83,25 +75,7 @@ export const UnifiedJoinCodeModal: React.FC<UnifiedJoinCodeModalProps> = ({
     if (!clean) return;
     setErrorText('');
 
-    // 1. Kiểm tra mã Khóa học
-    const matchedPkg = selfStudyPackages.find((p) => p.joinCode.toUpperCase() === clean);
-    if (matchedPkg) {
-      const alreadyEnrolled = enrolledPackageIds.includes(matchedPkg.id);
-      handleClose();
-      if (alreadyEnrolled) {
-        showToast('Đã tham gia khóa học', `Đang mở ${matchedPkg.shortName}.`, 'info');
-      } else {
-        showToast(
-          'Mở trang đăng ký khóa học',
-          `Vui lòng gửi yêu cầu duyệt cho "${matchedPkg.shortName}".`,
-          'info'
-        );
-      }
-      onJoinedSelfStudy?.(matchedPkg.id);
-      return;
-    }
-
-    // 2. Kiểm tra mã Bộ đề (BẮT BUỘC giáo viên duyệt mới mở)
+    // 1. Kiểm tra mã Bộ đề (BẮT BUỘC giáo viên duyệt mới mở)
     const matchedExamSet = examSets.find((es) => es.joinCode.toUpperCase() === clean);
     if (matchedExamSet) {
       const enrolledClassIds = new Set(studentClasses.map((c) => c.id));
@@ -345,7 +319,7 @@ export const UnifiedJoinCodeModal: React.FC<UnifiedJoinCodeModalProps> = ({
             <div>
               <h3 className="text-[19px] font-bold text-[#18181B] m-0">Nhập mã tham gia</h3>
               <p className="text-[13px] text-[#52525B] mt-1 mb-0">
-                Nhập mã 6 ký tự của Lớp học, Bộ đề hoặc Khóa học do giáo viên cung cấp. Yêu cầu sẽ cần giáo viên duyệt để mở.
+                Nhập mã 6 ký tự của Lớp học hoặc Bộ đề do giáo viên cung cấp. Yêu cầu sẽ cần giáo viên duyệt để mở.
               </p>
             </div>
             <button

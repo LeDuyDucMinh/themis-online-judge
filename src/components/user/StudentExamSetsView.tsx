@@ -25,8 +25,6 @@ export const StudentExamSetsView: React.FC<StudentExamSetsViewProps> = ({
     unlockedExamSetIds,
     pendingExamSetIds,
     paymentConfig,
-    demoExamScores,
-    studentEnrollment,
     requestExamSetAccess,
     cancelExamSetRequest,
   } = useUnifiedFeatures();
@@ -147,19 +145,6 @@ export const StudentExamSetsView: React.FC<StudentExamSetsViewProps> = ({
       }
     }
 
-    const demo = demoExamScores[cleanCode];
-    if (demo) {
-      return {
-        code: realProb?.code || fallback?.code || code,
-        title: realProb?.title || fallback?.title || code,
-        earned: demo.earned,
-        max: demo.max,
-        status: demo.status,
-        realProblem: realProb || null,
-        fallback,
-      };
-    }
-
     return {
       code: realProb?.code || fallback?.code || code,
       title: realProb?.title || fallback?.title || code,
@@ -253,7 +238,7 @@ export const StudentExamSetsView: React.FC<StudentExamSetsViewProps> = ({
         totalProblems={activeLockedEntry.totalProblems}
         timeLimitMinutes={activeLockedEntry.timeLimitMinutes}
         currentStudentName={currentStudent?.fullName || ''}
-        defaultParentZalo={studentEnrollment.parentZalo || ''}
+        defaultParentZalo=""
         paymentConfig={paymentConfig}
         onBack={() => setSelectedSetId(null)}
         onSubmitRequest={(payload) => {

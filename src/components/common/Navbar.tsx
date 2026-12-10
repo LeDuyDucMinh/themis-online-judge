@@ -6,14 +6,12 @@ interface NavbarProps {
   currentTab: AdminTabType;
   setCurrentTab: (tab: AdminTabType) => void;
   onOpenJoinCodeModal?: () => void;
-  onResetCourseSelection?: () => void;
   onResetExamSetSelection?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   currentTab,
   setCurrentTab,
-  onResetCourseSelection,
   onResetExamSetSelection,
 }) => {
   const {
@@ -25,14 +23,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     setIsChangeNameModalOpen,
     activeClass,
     setActiveClassId,
-    isLocalPreviewHost,
-    localPreviewRole,
-    setLocalPreviewRole,
   } = useJudge();
 
   const handleBrandClick = () => {
     setActiveClassId(null);
-    onResetCourseSelection?.();
     onResetExamSetSelection?.();
     if (isAdminAuthenticated) {
       setCurrentTab('admin_overview');
@@ -129,19 +123,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             type="button"
-            className={`nav-link whitespace-nowrap ${currentTab === 'self_study' ? 'on' : ''}`}
-            style={{ height: 60 }}
-            onClick={() => {
-              setCurrentTab('self_study');
-              setActiveClassId(null);
-              onResetCourseSelection?.();
-            }}
-          >
-            Khóa học
-          </button>
-
-          <button
-            type="button"
             className={`nav-link whitespace-nowrap ${currentTab === 'exam_sets' ? 'on' : ''}`}
             style={{ height: 60 }}
             onClick={() => {
@@ -181,14 +162,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (isLocalPreviewHost && localPreviewRole !== 'auto') {
-                    setLocalPreviewRole('auto');
-                    setIsAuthModalOpen(true);
-                    return;
-                  }
-                  logoutStudent();
-                }}
+                onClick={() => logoutStudent()}
                 className="text-[#A1A1AA] hover:text-[#FCA5A5] bg-transparent border-none cursor-pointer p-0 text-[14px]"
               >
                 Thoát

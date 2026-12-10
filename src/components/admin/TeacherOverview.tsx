@@ -28,7 +28,6 @@ interface TeacherOverviewProps {
     options?: { studentHomeSubTab?: 'banners' | 'countdowns'; problemBankFilter?: 'all' | 'missing_tests' | 'unassigned' }
   ) => void;
   onOpenServerConfig: () => void;
-  onOpenSelfStudyPackage?: (pkgId: string) => void;
   onOpenAdminStudentHome?: () => void;
 }
 
@@ -37,10 +36,9 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
   onOpenClass,
   onNavigateTab,
   onOpenServerConfig,
-  onOpenSelfStudyPackage,
   onOpenAdminStudentHome,
 }) => {
-  const { selfStudyPackages, examSets } = useUnifiedFeatures();
+  const { examSets } = useUnifiedFeatures();
   const {
     classes,
     isSuperAdmin,
@@ -161,18 +159,10 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
 
   // Tổng số mục cần giáo viên xử lý ngay
   const totalUrgentTasks = useMemo(() => {
-    const pkgTasks = selfStudyPackages.reduce(
-      (sum, pkg) =>
-        sum +
-        pkg.pendingTransfers.length +
-        pkg.questions.filter((q) => q.status === 'pending').length +
-        pkg.pauseRequests.filter((r) => r.status === 'pending').length,
-      0
-    );
     const joinTasks = attentionPendingClasses.reduce((sum, c) => sum + c.pendingCount, 0);
     const examSetTasks = examSets.reduce((sum, es) => sum + (es.pendingRequests?.length || 0), 0);
-    return pkgTasks + joinTasks + examSetTasks + (missingTestProblems.length > 0 ? 1 : 0);
-  }, [selfStudyPackages, examSets, attentionPendingClasses, missingTestProblems.length]);
+    return joinTasks + examSetTasks + (missingTestProblems.length > 0 ? 1 : 0);
+  }, [examSets, attentionPendingClasses, missingTestProblems.length]);
 
   const handleOpenSubDetail = async (sub: Submission) => {
     setSelectedSub(sub);
@@ -255,7 +245,7 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
             Tổng quan
           </h1>
           <p className="text-[15px] text-[#52525B] mt-2 max-w-[600px]">
-            Việc cần xem hôm nay, các lớp dạy trực tiếp và khóa học của bạn.
+            Việc cần xem hôm nay và các lớp học của bạn.
           </p>
         </div>
 
@@ -285,10 +275,10 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
           className="text-left group cursor-pointer"
         >
           <div className="font-mono text-[34px] font-bold leading-none text-[#18181B] group-hover:text-[#D32F2F] transition-colors tabular-nums">
-            {classes.length + selfStudyPackages.length}
+            {classes.length}
           </div>
           <div className="text-[14px] text-[#52525B] mt-1.5">
-            {classes.length} lớp · {selfStudyPackages.length} khóa học
+            lớp học
           </div>
         </button>
 
@@ -318,13 +308,7 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
 
         <button
           type="button"
-          onClick={() => {
-            if (selfStudyPackages.length > 0 && selfStudyPackages[0].pendingTransfers.length > 0) {
-              onOpenSelfStudyPackage?.(selfStudyPackages[0].id);
-            } else {
-              onNavigateTab('admin_classes');
-            }
-          }}
+          onClick={() => onNavigateTab('admin_classes')}
           className="text-left group cursor-pointer"
         >
           <div
@@ -337,7 +321,7 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
         </button>
       </div>
 
-      {/* Bố cục 2 cột phẳng: Trái (Cần chú ý + Nộp bài gần đây) | Phải (Lớp & Khóa học + Kỳ thi sắp tới) */}
+      {/* Bố cục 2 cột phẳng: Trái (Cần chú ý + Nộp bài gần đây) | Phải (Lớp học + Kỳ thi sắp tới) */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-12 lg:gap-14 items-start">
         {/* CỘT TRÁI */}
         <div className="min-w-0">
@@ -345,36 +329,6 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
           <h2 className="text-[20px] font-bold text-[#18181B] mb-3">Cần chú ý</h2>
 
           <div className="border-b border-[#D4D4D8]">
-            {/* Cảnh báo từ Khóa học */}
-            {selfStudyPackages.map((pkg) => {
-              const pendingCk = pkg.pendingTransfers.length;
-              const pendingQ = pkg.questions.filter((q) => q.status === 'pending').length;
-              const pendingPause = pkg.pauseRequests.filter((r) => r.status === 'pending').length;
-              if (pendingCk === 0 && pendingQ === 0 && pendingPause === 0) return null;
-              const parts: string[] = [];
-              if (pendingCk > 0) parts.push(`${pendingCk} chờ xác nhận CK`);
-              if (pendingQ > 0) parts.push(`${pendingQ} câu hỏi chưa trả lời`);
-              if (pendingPause > 0) parts.push(`${pendingPause} đơn xin bảo lưu`);
-              return (
-                <div
-                  key={`pkg-${pkg.id}`}
-                  className="border-t border-[#D4D4D8] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]"
-                >
-                  <i className="inline-block w-[10px] h-[10px] rounded-[2px] bg-[#D32F2F]" />
-                  <span>
-                    <b>{pkg.shortName}:</b> {parts.join(' · ')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onOpenSelfStudyPackage?.(pkg.id)}
-                    className="text-[#D32F2F] hover:text-[#B71C1C] font-semibold text-[14.5px] whitespace-nowrap cursor-pointer"
-                  >
-                    Mở khóa học →
-                  </button>
-                </div>
-              );
-            })}
-
             {/* Yêu cầu chờ duyệt vào Bộ đề */}
             {examSets.map((es) => {
               const reqCount = (es.pendingRequests || []).length;
@@ -567,11 +521,11 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
           </div>
         </div>
 
-        {/* CỘT PHẢI: Lớp & Khóa học + Kỳ thi sắp tới */}
+        {/* CỘT PHẢI: Lớp học + Kỳ thi sắp tới */}
         <aside className="min-w-0 space-y-10">
           <section>
             <div className="flex items-baseline justify-between gap-2 mb-3">
-              <h2 className="text-[20px] font-bold text-[#18181B]">Lớp &amp; Khóa học</h2>
+              <h2 className="text-[20px] font-bold text-[#18181B]">Lớp học</h2>
               <button
                 type="button"
                 onClick={() => onNavigateTab('admin_classes')}
@@ -581,30 +535,12 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
               </button>
             </div>
 
-            {classSummaries.length === 0 && selfStudyPackages.length === 0 ? (
+            {classSummaries.length === 0 ? (
               <div className="border-t-2 border-t-[#18181B] border-b border-b-[#D4D4D8] py-5 text-[14px] text-[#52525B]">
                 Chưa có lớp học nào. Bấm <b>+ Tạo lớp</b> để bắt đầu.
               </div>
             ) : (
               <div className="border-t-2 border-t-[#18181B] border-b border-b-[#D4D4D8] divide-y divide-[#D4D4D8]">
-                {selfStudyPackages.map((pkg) => (
-                  <button
-                    key={pkg.id}
-                    type="button"
-                    onClick={() => onOpenSelfStudyPackage?.(pkg.id)}
-                    className="fj-row-hover w-full text-left py-3.5 flex items-center justify-between gap-3 cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-bold text-[15px] text-[#18181B] truncate">
-                        {pkg.shortName}
-                      </div>
-                      <div className="text-[13px] text-[#52525B] mt-0.5">
-                        Khóa học · {pkg.learners.length} học viên
-                      </div>
-                    </div>
-                    <span className="text-[13.5px] font-semibold text-[#D32F2F] shrink-0">Mở →</span>
-                  </button>
-                ))}
 
                 {classSummaries.map(({ cls, studentCount, problemCount, pendingCount }) => (
                   <button

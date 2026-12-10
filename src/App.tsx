@@ -3,16 +3,13 @@ import { JudgeProvider, useJudge } from './context/JudgeContext';
 import { UnifiedFeatureProvider } from './context/UnifiedFeatureContext';
 import { Navbar } from './components/common/Navbar';
 import { ToastContainer } from './components/common/Toast';
-import { LocalPreviewBar } from './components/common/LocalPreviewBar';
 import { UserProblemList } from './components/user/UserProblemList';
 import { ProblemView } from './components/user/ProblemView';
 import { SubmissionHistory } from './components/user/SubmissionHistory';
 import { StudentClassList } from './components/user/StudentClassList';
 import { StudentExamSetsView } from './components/user/StudentExamSetsView';
-import { StudentSelfStudyWorkspace } from './components/user/StudentSelfStudyWorkspace';
 import { TeacherClassList } from './components/admin/TeacherClassList';
 import { TeacherClassDetail, type TeacherClassV2Tab } from './components/admin/TeacherClassDetail';
-import { TeacherSelfStudyWorkspace } from './components/admin/TeacherSelfStudyWorkspace';
 import { TeacherOverview } from './components/admin/TeacherOverview';
 import { ProblemBank, type ProblemBankFilterMode } from './components/admin/ProblemBank';
 import { TeacherProblemWorkspace } from './components/admin/TeacherProblemWorkspace';
@@ -65,8 +62,6 @@ function MainApp() {
     problems,
     refreshAllData,
     showToast,
-    isLocalPreviewHost,
-    setLocalPreviewRole,
   } = useJudge();
 
   const [superAdminTab, setSuperAdminTab] = useState<SuperAdminTabType>(() => {
@@ -94,18 +89,17 @@ function MainApp() {
       const hash = window.location.hash.replace(/^#\/?/, '');
       if (hash.startsWith('submissions')) return 'submissions';
       if (hash.startsWith('exam-sets')) return 'exam_sets';
-      if (hash.startsWith('self-study')) return 'self_study';
       if (hash.startsWith('admin/countdowns')) return 'admin_student_home';
       if (hash.startsWith('admin/banners')) return 'admin_student_home';
       if (hash.startsWith('admin/student-home')) return 'admin_student_home';
       if (hash.startsWith('admin/users')) return 'admin_users';
       if (hash.startsWith('admin/topics') || hash.startsWith('admin/problems')) return 'admin_topics';
-      if (hash.startsWith('admin/classes') || hash.startsWith('admin/self-study')) return 'admin_classes';
+      if (hash.startsWith('admin/classes')) return 'admin_classes';
       if (hash.startsWith('admin/overview') || hash === 'admin') return 'admin_overview';
       if (hash.startsWith('classes')) return 'classes';
     }
     const saved = storageService.getCurrentTab() as AdminTabType | null;
-    if (saved === 'submissions' || saved === 'exam_sets' || saved === 'self_study') return saved;
+    if (saved === 'submissions' || saved === 'exam_sets') return saved;
     if (isAdminAuthenticated) {
       if (saved === 'admin_banners' || saved === 'admin_countdowns') return 'admin_student_home';
       if (saved && isAdminOnlyTab(saved)) return saved;
@@ -114,10 +108,10 @@ function MainApp() {
     return 'classes';
   });
 
-  // Modal nhập mã dùng chung (Lớp thường / Bộ đề / Gói tự học) cho màn Học sinh
+  // Modal nhập mã dùng chung (Lớp học / Bộ đề) cho màn Học sinh
   const [isJoinCodeModalOpen, setIsJoinCodeModalOpen] = useState(false);
 
-  // Trạng thái điều hướng phụ cho giao diện GV v2 + Gói tự học + Bộ đề
+  // Trạng thái điều hướng phụ cho giao diện GV v2 + Bộ đề
   const [studentHomeSubTab, setStudentHomeSubTab] = useState<'banners' | 'countdowns'>(() => {
     if (typeof window !== 'undefined' && window.location.hash.includes('countdowns')) {
       return 'countdowns';
@@ -128,11 +122,9 @@ function MainApp() {
   const [classInitialTab, setClassInitialTab] = useState<TeacherClassV2Tab>('students');
   const [classFilterZeroAc, setClassFilterZeroAc] = useState(false);
 
-  // Khóa học & Bộ đề đang mở ở màn Giáo viên & màn Học sinh
-  const [activeSelfStudyPkgId, setActiveSelfStudyPkgId] = useState<string | null>(null);
-  const [activeStudentCourseId, setActiveStudentCourseId] = useState<string | null>(null);
+  // Bộ đề đang mở ở màn Học sinh
   const [activeStudentExamSetId, setActiveStudentExamSetId] = useState<string | null>(null);
-  // Breadcrumb động từ màn Bộ đề / Gói tự học của Giáo viên
+  // Breadcrumb động từ màn Bộ đề của Giáo viên
   const [dynamicBreadcrumbParts, setDynamicBreadcrumbParts] = useState<string[] | null>(null);
 
   // Trang Sửa bài một trang (GV v2)
@@ -215,7 +207,6 @@ function MainApp() {
       setCurrentTab('classes');
       storageService.setCurrentTab('classes');
       setActiveClassId(null);
-      setActiveSelfStudyPkgId(null);
       setSelectedProblem(null);
       setEditingProblemId(null);
 
@@ -223,13 +214,11 @@ function MainApp() {
         window.history.replaceState(null, '', '/#classes');
       }
 
-      if (!isLocalPreviewHost) {
-        showToast(
-          'Từ chối truy cập',
-          'Khu vực Quản trị viên chỉ dành cho tài khoản Admin đã được cấp quyền. Đã chuyển về trang chủ.',
-          'error'
-        );
-      }
+      showToast(
+        'Từ chối truy cập',
+        'Khu vực Quản trị viên chỉ dành cho tài khoản Admin đã được cấp quyền. Đã chuyển về trang chủ.',
+        'error'
+      );
       return;
     }
 
@@ -245,7 +234,7 @@ function MainApp() {
         storageService.setCurrentTab('admin_overview');
       }
     }
-  }, [isAdminAuthenticated, isSuperAdmin, isAuthLoading, currentTab, isLocalPreviewHost]);
+  }, [isAdminAuthenticated, isSuperAdmin, isAuthLoading, currentTab]);
 
   // Đặt màn hình mặc định theo vai trò
   useEffect(() => {
@@ -254,8 +243,7 @@ function MainApp() {
       if (
         currentTab === 'classes' ||
         currentTab === 'problems' ||
-        currentTab === 'exam_sets' ||
-        currentTab === 'self_study'
+        currentTab === 'exam_sets'
       ) {
         setCurrentTab('admin_overview');
         storageService.setCurrentTab('admin_overview');
@@ -267,7 +255,6 @@ function MainApp() {
       if (isAdminOnlyTab(currentTab)) {
         setCurrentTab('classes');
         storageService.setCurrentTab('classes');
-        setActiveSelfStudyPkgId(null);
         setDynamicBreadcrumbParts(null);
       }
     }
@@ -310,11 +297,7 @@ function MainApp() {
         targetHash =
           studentHomeSubTab === 'countdowns' ? '#admin/countdowns' : '#admin/student-home';
       } else if (currentTab === 'admin_classes') {
-        if (activeSelfStudyPkgId) {
-          targetHash = `#admin/self-study/${activeSelfStudyPkgId}`;
-        } else {
-          targetHash = activeClassId ? `#admin/classes/${activeClassId}` : '#admin/classes';
-        }
+        targetHash = activeClassId ? `#admin/classes/${activeClassId}` : '#admin/classes';
       } else if (currentTab === 'admin_topics') {
         targetHash = '#admin/topics';
       } else if (currentTab === 'submissions') {
@@ -325,8 +308,6 @@ function MainApp() {
     } else {
       if (currentTab === 'exam_sets') {
         targetHash = '#exam-sets';
-      } else if (currentTab === 'self_study') {
-        targetHash = '#self-study';
       } else if (currentTab === 'classes') {
         if (activeClassId) {
           if (selectedProblem) {
@@ -356,7 +337,6 @@ function MainApp() {
     superAdminSelectedClassId,
     isInAdminPortal,
     activeClassId,
-    activeSelfStudyPkgId,
     selectedProblem,
     editingProblemId,
     studentHomeSubTab,
@@ -378,13 +358,6 @@ function MainApp() {
           setSelectedProblem(null);
           setExamSetProblemContext(undefined);
           setCurrentTab('exam_sets');
-        }
-      } else if (hash.startsWith('self-study')) {
-        if (!isAdminAuthenticated) {
-          setActiveClassId(null);
-          setSelectedProblem(null);
-          setExamSetProblemContext(undefined);
-          setCurrentTab('self_study');
         }
       } else if (hash.startsWith('super-admin')) {
         if (!isAdminAuthenticated || !isSuperAdmin) {
@@ -428,21 +401,17 @@ function MainApp() {
 
         if (hash.startsWith('admin/countdowns')) {
           setEditingProblemId(null);
-          setActiveSelfStudyPkgId(null);
           setStudentHomeSubTab('countdowns');
           setCurrentTab('admin_student_home');
         } else if (hash.startsWith('admin/banners') || hash.startsWith('admin/student-home')) {
           setEditingProblemId(null);
-          setActiveSelfStudyPkgId(null);
           setStudentHomeSubTab('banners');
           setCurrentTab('admin_student_home');
         } else if (hash.startsWith('admin/users')) {
           setEditingProblemId(null);
-          setActiveSelfStudyPkgId(null);
           setCurrentTab('admin_users');
           setActiveClassId(null);
         } else if (hash.startsWith('admin/topics') || hash.startsWith('admin/problems')) {
-          setActiveSelfStudyPkgId(null);
           setCurrentTab('admin_topics');
           const m = hash.match(/^admin\/problems\/([^/?#]+)/);
           if (m && m[1]) {
@@ -450,22 +419,14 @@ function MainApp() {
           } else {
             setEditingProblemId(null);
           }
-        } else if (hash.startsWith('admin/self-study')) {
-          setEditingProblemId(null);
-          setActiveClassId(null);
-          setCurrentTab('admin_classes');
-          const pkgMatch = hash.match(/^admin\/self-study\/([^/?#]+)/);
-          setActiveSelfStudyPkgId(pkgMatch && pkgMatch[1] ? pkgMatch[1] : 'pkg_tuhoc_muc1');
         } else if (hash.startsWith('admin/classes')) {
           setEditingProblemId(null);
-          setActiveSelfStudyPkgId(null);
           setCurrentTab('admin_classes');
           const classMatch = hash.match(/^admin\/classes\/([^/?#]+)/);
           setActiveClassId(classMatch && classMatch[1] ? classMatch[1] : null);
         } else {
           setEditingProblemId(null);
           setActiveClassId(null);
-          setActiveSelfStudyPkgId(null);
           setCurrentTab('admin_overview');
         }
       } else if (hash.startsWith('classes')) {
@@ -535,7 +496,6 @@ function MainApp() {
     setEditingOriginTab(currentTab);
     setEditingProblemId(problemId);
     setEditingProblemFocus(focusSection);
-    setActiveSelfStudyPkgId(null);
     setDynamicBreadcrumbParts(null);
     setCurrentTab('admin_topics');
   };
@@ -557,18 +517,10 @@ function MainApp() {
     options?: { tab?: TeacherClassV2Tab; filterZeroAc?: boolean }
   ) => {
     setEditingProblemId(null);
-    setActiveSelfStudyPkgId(null);
     setDynamicBreadcrumbParts(null);
     setClassInitialTab(options?.tab || 'students');
     setClassFilterZeroAc(Boolean(options?.filterZeroAc));
     setActiveClassId(classId);
-    setCurrentTab('admin_classes');
-  };
-
-  const handleOpenSelfStudyPackage = (pkgId: string) => {
-    setEditingProblemId(null);
-    setActiveClassId(null);
-    setActiveSelfStudyPkgId(pkgId);
     setCurrentTab('admin_classes');
   };
 
@@ -580,7 +532,6 @@ function MainApp() {
     }
   ) => {
     setEditingProblemId(null);
-    setActiveSelfStudyPkgId(null);
     setDynamicBreadcrumbParts(null);
     if (options?.studentHomeSubTab) {
       setStudentHomeSubTab(options.studentHomeSubTab);
@@ -642,7 +593,7 @@ function MainApp() {
             onClick={() => setActiveClassId(null)}
             className="underline underline-offset-[3px] hover:text-[#18181B] cursor-pointer"
           >
-            Lớp học &amp; Khóa học
+            Lớp học
           </button>{' '}
           / <span className="text-[#18181B] font-medium">{activeClassObj.className}</span>
         </span>
@@ -681,34 +632,6 @@ function MainApp() {
           setActiveStudentExamSetId(null);
           setCurrentTab('exam_sets');
         }}
-        onJoinedSelfStudy={(courseId) => {
-          setActiveClassId(null);
-          setSelectedProblem(null);
-          setExamSetProblemContext(undefined);
-          storageService.setSelectedProblemId(null);
-          setActiveStudentCourseId(courseId);
-          setCurrentTab('self_study');
-        }}
-      />
-      <LocalPreviewBar
-        onSwitchedRole={(target) => {
-          setEditingProblemId(null);
-          setActiveClassId(null);
-          setActiveSelfStudyPkgId(null);
-          setActiveStudentCourseId(null);
-          setActiveStudentExamSetId(null);
-          setDynamicBreadcrumbParts(null);
-          setSelectedProblem(null);
-          setExamSetProblemContext(undefined);
-          setSuperAdminSelectedClassId(null);
-          if (target === 'admin') {
-            setSuperAdminTab('super_overview');
-          } else if (target === 'teacher') {
-            setCurrentTab('admin_overview');
-          } else {
-            setCurrentTab('classes');
-          }
-        }}
       />
 
       {/* GIAO DIỆN FAMINH ADMIN (TOÀN HỆ THỐNG, KHÔNG KHO BÀI TẬP) */}
@@ -745,17 +668,12 @@ function MainApp() {
           onSwitchToTeacher={() => {
             setEditingProblemId(null);
             setActiveClassId(null);
-            setActiveSelfStudyPkgId(null);
             setDynamicBreadcrumbParts(null);
             setCurrentTab('admin_overview');
             setAdminWorkspaceMode('teacher');
           }}
           onOpenStudentView={() => {
-            if (isLocalPreviewHost) {
-              setLocalPreviewRole('student');
-              setSuperAdminSelectedClassId(null);
-              setCurrentTab('classes');
-            } else if (typeof window !== 'undefined') {
+            if (typeof window !== 'undefined') {
               window.open('/#classes', '_blank');
             }
           }}
@@ -819,7 +737,6 @@ function MainApp() {
           onResetEditing={() => {
             setEditingProblemId(null);
             setEditingProblemFocus(undefined);
-            setActiveSelfStudyPkgId(null);
             setDynamicBreadcrumbParts(null);
           }}
           onSwitchToAdmin={
@@ -827,7 +744,6 @@ function MainApp() {
               ? () => {
                   setEditingProblemId(null);
                   setActiveClassId(null);
-                  setActiveSelfStudyPkgId(null);
                   setDynamicBreadcrumbParts(null);
                   setSuperAdminSelectedClassId(null);
                   setSuperAdminTab('super_overview');
@@ -855,7 +771,6 @@ function MainApp() {
                     onOpenClass={handleOpenClassFromV2}
                     onNavigateTab={handleNavigateV2Tab}
                     onOpenServerConfig={() => setIsServerConfigModalOpen(true)}
-                    onOpenSelfStudyPackage={handleOpenSelfStudyPackage}
                     onOpenAdminStudentHome={
                       isSuperAdmin
                         ? () => {
@@ -869,35 +784,9 @@ function MainApp() {
                 </div>
               )}
 
-              {/* 2. Lớp học (Lớp thường + Gói tự học) */}
+              {/* 2. Lớp học */}
               {currentTab === 'admin_classes' &&
-                (activeSelfStudyPkgId ? (
-                  <div className="fj-view-enter">
-                    <TeacherSelfStudyWorkspace
-                      packageId={activeSelfStudyPkgId}
-                      onBackToClasses={() => {
-                        setActiveSelfStudyPkgId(null);
-                        setDynamicBreadcrumbParts(null);
-                      }}
-                      onBreadcrumbChange={(parts) => setDynamicBreadcrumbParts(parts)}
-                      onOpenSubmissions={() => {
-                        setActiveSelfStudyPkgId(null);
-                        setDynamicBreadcrumbParts(null);
-                        setCurrentTab('submissions');
-                      }}
-                      onPreviewAsStudent={() => {
-                        if (isLocalPreviewHost) {
-                          setLocalPreviewRole('student');
-                          setActiveSelfStudyPkgId(null);
-                          setDynamicBreadcrumbParts(null);
-                          setCurrentTab('self_study');
-                        } else {
-                          window.open('/#self-study', '_blank');
-                        }
-                      }}
-                    />
-                  </div>
-                ) : activeClassId ? (
+                (activeClassId ? (
                   <div className="fj-view-enter">
                     <TeacherClassDetail
                       classId={activeClassId}
@@ -908,7 +797,7 @@ function MainApp() {
                   </div>
                 ) : (
                   <div className="fj-view-enter">
-                    <TeacherClassList onOpenSelfStudyPackage={handleOpenSelfStudyPackage} />
+                    <TeacherClassList />
                   </div>
                 ))}
 
@@ -959,12 +848,11 @@ function MainApp() {
           )}
         </AdminLayout>
       ) : (
-        /* GIAO DIỆN HỌC SINH HỢP NHẤT (Lớp thường · Bộ đề · Gói tự học) */
+        /* GIAO DIỆN HỌC SINH HỢP NHẤT (Lớp học · Bộ đề) */
         <div className="min-h-screen flex flex-col fj-student-root selection:bg-[#D32F2F] selection:text-white">
           <Navbar
             currentTab={currentTab}
             onOpenJoinCodeModal={() => setIsJoinCodeModalOpen(true)}
-            onResetCourseSelection={() => setActiveStudentCourseId(null)}
             onResetExamSetSelection={() => setActiveStudentExamSetId(null)}
             setCurrentTab={(tab) => {
               if (isAuthLoading) return;
@@ -984,21 +872,6 @@ function MainApp() {
           />
 
           <main className="flex-1">
-            {/* Khóa học (Danh sách nhiều khóa học -> Lộ trình · Buổi học · Làm bài · Kiểm tra) */}
-            {currentTab === 'self_study' && (
-              <div className="fj-view-enter">
-                <StudentSelfStudyWorkspace
-                  selectedCourseId={activeStudentCourseId}
-                  onSelectCourse={(cid) => setActiveStudentCourseId(cid)}
-                  onBackToHome={() => {
-                    setActiveStudentCourseId(null);
-                    setCurrentTab('classes');
-                  }}
-                  onOpenJoinCodeModal={() => setIsJoinCodeModalOpen(true)}
-                />
-              </div>
-            )}
-
             {/* Bộ đề của tôi (Bộ đề · Các đề · Chi tiết đề -> Làm bài) */}
             {currentTab === 'exam_sets' &&
               (activeSelectedProblem ? (
@@ -1047,10 +920,6 @@ function MainApp() {
                 <div className="fj-view-enter">
                   <StudentClassList
                     onSelectProblem={(p) => handleSelectProblem(p)}
-                    onOpenSelfStudy={(courseId) => {
-                      setActiveStudentCourseId(courseId || null);
-                      setCurrentTab('self_study');
-                    }}
                     onOpenExamSets={(examSetId) => {
                       setActiveStudentExamSetId(examSetId || null);
                       setCurrentTab('exam_sets');

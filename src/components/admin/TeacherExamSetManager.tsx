@@ -716,9 +716,9 @@ export const TeacherExamSetManager: React.FC<TeacherExamSetManagerProps> = ({
 
         {showResultsSummary && (
           <div className="fj-card-subtle p-4">
-            <div className="font-bold text-[15px] mb-1">Tóm tắt kết quả làm bộ đề (dữ liệu xem thử)</div>
+            <div className="font-bold text-[15px] mb-1">Tóm tắt kết quả làm bộ đề</div>
             <p className="text-[13.5px] text-[#52525B] m-0">
-              Đức Minh Tester: hoàn thành 2/{activeSet.papers.length} đề · 74/{Math.max(10, totalProblems * 10)} điểm · Đề số 1 đạt 34/40, Đề số 2 đạt 40/40.
+              Bộ đề hiện có {activeSet.papers.length} đề ({totalProblems} bài, tổng {Math.max(10, totalProblems * 10)} điểm tối đa). Xem chi tiết điểm từng học sinh trong mục Lịch sử nộp bài.
             </p>
           </div>
         )}

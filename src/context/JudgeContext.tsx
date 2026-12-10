@@ -196,10 +196,6 @@ interface JudgeContextType {
   resetAllData: () => void;
   syncToCloud: () => Promise<{ success: boolean; message: string; problemsCount?: number }>;
   isCloudConfigured: boolean;
-  // Chế độ xem thử giao diện cục bộ (chỉ hoạt động trên localhost / 127.0.0.1, không ghi Supabase)
-  isLocalPreviewHost: boolean;
-  localPreviewRole: 'auto' | 'student' | 'teacher' | 'admin';
-  setLocalPreviewRole: (mode: 'auto' | 'student' | 'teacher' | 'admin') => void;
 }
 
 
@@ -256,22 +252,6 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setConfirmModalState((prev) => ({ ...prev, isOpen: false }));
   };
 
-  // Cờ máy chủ chạy thử localhost (chỉ dùng cho xem trước giao diện cục bộ, tuyệt đối không kích hoạt trên web thật)
-  const isLocalPreviewHost =
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-
-  const [localPreviewRole, setLocalPreviewRoleState] = useState<'auto' | 'student' | 'teacher' | 'admin'>(() => {
-    if (!isLocalPreviewHost) return 'auto';
-    try {
-      const saved = localStorage.getItem('faminh_localhost_preview_role_v1');
-      if (saved === 'student' || saved === 'teacher' || saved === 'admin' || saved === 'auto') {
-        return saved;
-      }
-    } catch {}
-    return 'student';
-  });
-
   const [adminWorkspaceModeState, setAdminWorkspaceModeState] = useState<AdminWorkspaceMode>(() => {
     try {
       const saved = sessionStorage.getItem('faminh_admin_workspace_mode_v1');
@@ -285,22 +265,6 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     try {
       sessionStorage.setItem('faminh_admin_workspace_mode_v1', mode);
     } catch {}
-  };
-
-  const setLocalPreviewRole = (nextMode: 'auto' | 'student' | 'teacher' | 'admin') => {
-    if (!isLocalPreviewHost) return;
-    setLocalPreviewRoleState(nextMode);
-    if (nextMode === 'admin') {
-      setAdminWorkspaceMode('admin');
-    } else if (nextMode === 'teacher') {
-      setAdminWorkspaceMode('teacher');
-    }
-    try {
-      localStorage.setItem('faminh_localhost_preview_role_v1', nextMode);
-    } catch {}
-    if (nextMode !== 'auto') {
-      setIsAuthModalOpen(false);
-    }
   };
 
   // Cờ trạng thái loading xác thực (Auth Loading Flag) - Chống triệt để Race Condition khi tải trang / chuyển trang
@@ -334,19 +298,8 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     storageService.setUserRole(newRole);
   };
 
-  const effectiveIsAdminAuthenticated =
-    isLocalPreviewHost && localPreviewRole !== 'auto'
-      ? localPreviewRole === 'teacher' || localPreviewRole === 'admin'
-      : isAdminAuthenticated;
-
-  const effectiveRole: UserRole =
-    isLocalPreviewHost && localPreviewRole !== 'auto'
-      ? localPreviewRole === 'admin'
-        ? 'ADMIN'
-        : localPreviewRole === 'teacher'
-        ? 'TEACHER'
-        : 'USER'
-      : role;
+  const effectiveIsAdminAuthenticated = isAdminAuthenticated;
+  const effectiveRole: UserRole = role;
 
   const effectiveIsSuperAdmin = effectiveIsAdminAuthenticated && effectiveRole === 'ADMIN';
   const adminWorkspaceMode: AdminWorkspaceMode = effectiveIsSuperAdmin ? adminWorkspaceModeState : 'teacher';
@@ -356,14 +309,11 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const effectiveAdminEmail = useMemo(() => {
     if (adminEmail && adminEmail.trim()) return adminEmail.trim().toLowerCase();
-    if (isLocalPreviewHost && localPreviewRole === 'admin') {
-      return 'minh.ldd2610979@sis.hust.edu.vn';
-    }
     if (effectiveIsAdminAuthenticated) {
       return 'leduyducminh@gmail.com';
     }
     return null;
-  }, [adminEmail, isLocalPreviewHost, localPreviewRole, effectiveIsAdminAuthenticated]);
+  }, [adminEmail, effectiveIsAdminAuthenticated]);
 
   // Bắt buộc Đăng nhập khi vào web: Tuyệt đối KHÔNG mở modal khi hệ thống đang trong quá trình tải và đọc session
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
@@ -3097,30 +3047,6 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const effectiveIsTeacher = effectiveIsAdminAuthenticated && !isInAdminPortal;
 
-  const effectiveCurrentStudent: StudentUser | null =
-    currentStudent ||
-    (isLocalPreviewHost && localPreviewRole === 'student'
-      ? {
-          id: 'preview_local_student',
-          fullName: 'Đức Minh Tester',
-          username: 'ducminh_tester',
-          email: 'ducminhworkonline@gmail.com',
-          role: 'student',
-          createdAt: '2026-10-26T00:00:00.000Z',
-        }
-      : null);
-
-  const effectiveStudentClasses = useMemo(() => {
-    if (studentClasses.length > 0) return studentClasses;
-    if (isLocalPreviewHost && localPreviewRole === 'student') {
-      return allClasses;
-    }
-    return studentClasses;
-  }, [studentClasses, isLocalPreviewHost, localPreviewRole, allClasses]);
-
-  const effectiveIsAuthModalOpen =
-    isLocalPreviewHost && localPreviewRole !== 'auto' ? false : isAuthModalOpen;
-
   return (
     <JudgeContext.Provider
       value={{
@@ -3135,7 +3061,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         setIsAdminAuthenticated,
         adminEmail: effectiveAdminEmail,
         setAdminEmail,
-        currentStudent: effectiveCurrentStudent,
+        currentStudent,
         setCurrentStudent,
         students,
         allStudents: students,
@@ -3143,7 +3069,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         updateUserRole,
         reassignClassTeacher,
         isAuthLoading,
-        isAuthModalOpen: effectiveIsAuthModalOpen,
+        isAuthModalOpen,
         setIsAuthModalOpen,
         authModalTab,
         setAuthModalTab,
@@ -3183,7 +3109,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         activeClassId,
         setActiveClassId,
         activeClass,
-        studentClasses: effectiveStudentClasses,
+        studentClasses,
         pendingClasses,
         createClass,
         updateClass,
@@ -3229,9 +3155,6 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         resetAllData,
         syncToCloud,
         isCloudConfigured,
-        isLocalPreviewHost,
-        localPreviewRole,
-        setLocalPreviewRole,
       }}
     >
 

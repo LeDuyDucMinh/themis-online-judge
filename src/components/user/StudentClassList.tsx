@@ -1,9 +1,9 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useJudge } from '../../context/JudgeContext';
 import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
-import type { Classroom, ExamCountdown, HomeBanner, Problem } from '../../types/judge';
+import type { Classroom, HomeBanner, Problem } from '../../types/judge';
 import { isProblemInClass } from '../../types/judge';
-import { Check, ChevronLeft, ChevronRight, KeyRound, Pause, Play, Plus, QrCode } from 'lucide-react';
+import { ChevronLeft, ChevronRight, KeyRound, Pause, Play, Plus, QrCode } from 'lucide-react';
 import { PaymentQrLightbox, buildTransferNote } from '../common/PaymentQrCard';
 import {
   ExamCountdownCard,
@@ -18,39 +18,9 @@ import {
 
 interface StudentClassListProps {
   onSelectProblem?: (problem: Problem) => void;
-  onOpenSelfStudy?: (courseId?: string) => void;
   onOpenExamSets?: (examSetId?: string) => void;
   onOpenJoinCodeModal?: () => void;
 }
-
-const PREVIEW_SAMPLE_EXAMS: ExamCountdown[] = [
-  {
-    id: 'preview_exam_huyen',
-    title: 'Thi HSG cấp huyện',
-    examDate: '2026-12-20',
-    examTime: '07:30',
-    bgType: 'color',
-    bgColor: '#18181B',
-    audienceClassId: 'ALL',
-    expireBehavior: 'ongoing_1d',
-    isActive: true,
-    createdAt: '2026-11-01T00:00:00.000Z',
-    updatedAt: '2026-11-01T00:00:00.000Z',
-  },
-  {
-    id: 'preview_exam_tinh',
-    title: 'Thi HSG cấp tỉnh',
-    examDate: '2027-01-15',
-    examTime: '07:30',
-    bgType: 'color',
-    bgColor: '#D32F2F',
-    audienceClassId: 'ALL',
-    expireBehavior: 'ongoing_1d',
-    isActive: true,
-    createdAt: '2026-11-01T00:00:00.000Z',
-    updatedAt: '2026-11-01T00:00:00.000Z',
-  },
-];
 
 function getLocalTodayIso(): string {
   const d = new Date();
@@ -67,7 +37,6 @@ function normalizeSafeExternalUrl(raw?: string): string | null {
 
 export const StudentClassList: React.FC<StudentClassListProps> = ({
   onSelectProblem,
-  onOpenSelfStudy,
   onOpenExamSets,
   onOpenJoinCodeModal,
 }) => {
@@ -89,15 +58,12 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
     openConfirmModal,
     getStudentClassExpiry,
     serverNowMs,
-    isLocalPreviewHost,
   } = useJudge();
 
   const {
-    courseSummaries,
     examSets,
     unlockedExamSetIds,
     pendingExamSetIds,
-    demoExamScores,
     paymentConfig,
     classPaymentSettings,
     classAcademicProfiles,
@@ -136,16 +102,13 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
 
   const visibleExams = useMemo(() => {
     const enrolledIds = new Set(studentClasses.map((c) => c.id));
-    const realVisible = sortExamCountdowns(examCountdowns, nowMs).filter((exam) => {
+    return sortExamCountdowns(examCountdowns, nowMs).filter((exam) => {
       if (exam.audienceClassId && exam.audienceClassId !== 'ALL') {
         if (!enrolledIds.has(exam.audienceClassId)) return false;
       }
       return computeExamState(exam, nowMs).isVisibleToStudent;
     });
-    if (realVisible.length > 0) return realVisible;
-    if (isLocalPreviewHost) return PREVIEW_SAMPLE_EXAMS;
-    return [];
-  }, [examCountdowns, studentClasses, Math.floor(nowMs / 10000), isLocalPreviewHost]);
+  }, [examCountdowns, studentClasses, Math.floor(nowMs / 10000)]);
 
   const visibleBanners = useMemo(() => {
     const today = getLocalTodayIso();
@@ -261,16 +224,6 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
     return ids.size;
   }, [problems, getProblemStatus]);
 
-  const enrolledCourseSummaries = useMemo(
-    () => courseSummaries.filter((c) => c.isEnrolled),
-    [courseSummaries]
-  );
-
-  const discoverCourseSummaries = useMemo(
-    () => courseSummaries.filter((c) => !c.isEnrolled).slice(0, 3),
-    [courseSummaries]
-  );
-
   const { accessibleExamSets, discoverExamSets } = useMemo(() => {
     const enrolledIds = new Set(studentClasses.map((c) => c.id));
     const enrolledNames = new Set(studentClasses.map((c) => c.className.toLowerCase()));
@@ -311,7 +264,7 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
     return { accessibleExamSets: accessible, discoverExamSets: discover };
   }, [examSets, studentClasses, unlockedExamSetIds, pendingExamSetIds]);
 
-  // Chỉ hiển thị trong "Khóa học & Luyện đề của tôi" những bộ đề học sinh ĐÃ tham gia / đã mở
+  // Chỉ hiển thị trong "Luyện đề của tôi" những bộ đề học sinh ĐÃ tham gia / đã mở
   const featuredExamSet = useMemo(() => {
     if (accessibleExamSets.length === 0) return null;
     const withProblems = accessibleExamSets.find((es) =>
@@ -373,15 +326,6 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
           }
         }
 
-        if (!solved && !partial) {
-          const demo = demoExamScores[cleanCode];
-          if (demo) {
-            earned = demo.earned;
-            solved = demo.status === 'SOLVED';
-            partial = demo.status === 'PARTIAL';
-          }
-        }
-
         paperEarned += earned;
         if (solved || partial) anyProgress = true;
         if (!solved) allSolved = false;
@@ -401,7 +345,7 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
       doingEarned,
       doingMax,
     };
-  }, [featuredExamSet, problems, submissions, currentStudent, demoExamScores]);
+  }, [featuredExamSet, problems, submissions, currentStudent]);
 
   const currentBanner = visibleBanners[activeBannerIdx] || visibleBanners[0] || null;
   const bannerProblemCountById = useMemo(() => {
@@ -1097,70 +1041,57 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
         )}
       </div>
 
-      {/* Khóa học & Luyện đề của tôi (độc lập với Lớp gia sư) */}
-      {(enrolledCourseSummaries.length > 0 ||
-        discoverCourseSummaries.length > 0 ||
-        discoverExamSets.length > 0 ||
-        (featuredExamSet && featuredExamStats)) && (
+      {/* Luyện đề của tôi */}
+      {(discoverExamSets.length > 0 || (featuredExamSet && featuredExamStats)) && (
         <div style={{ borderTop: '2px solid #18181B', paddingTop: 20, marginTop: 36 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-            <h2 style={{ fontSize: 20, margin: 0 }}>Khóa học &amp; Luyện đề của tôi</h2>
-            {courseSummaries.length > enrolledCourseSummaries.length && (
-              <button
-                type="button"
-                onClick={() => onOpenSelfStudy?.()}
-                style={{ background: 'none', border: 'none', color: '#D32F2F', fontWeight: 600, fontSize: 13.5, cursor: 'pointer', padding: 0 }}
-              >
-                Xem tất cả {courseSummaries.length} khóa học →
-              </button>
-            )}
+            <h2 style={{ fontSize: 20, margin: 0 }}>Luyện đề của tôi</h2>
           </div>
 
-          {(enrolledCourseSummaries.length > 0 || (featuredExamSet && featuredExamStats)) && (
+          {featuredExamSet && featuredExamStats && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 20 }}>
-              {enrolledCourseSummaries.map((course) => (
-                <div
-                  key={course.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onOpenSelfStudy?.(course.id)}
-                  onKeyDown={(e) => handleCardKeyDown(e, () => onOpenSelfStudy?.(course.id))}
-                  className="fj-card-lift"
-                  style={{
-                    background: '#FFFFFF',
-                    border: '1px solid #D4D4D8',
-                    borderRadius: 8,
-                    padding: 20,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'flex-start',
-                        gap: 10,
-                        marginBottom: 8,
-                      }}
-                    >
-                      <h3 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
-                        {course.name}
-                      </h3>
-                      <span className="inline-block px-2 py-0.5 rounded bg-[#FEF2F2] text-[#D32F2F] text-[11.5px] font-bold whitespace-nowrap shrink-0">
-                        {course.levelLabel}
-                      </span>
-                    </div>
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => onOpenExamSets?.(featuredExamSet.id)}
+                onKeyDown={(e) => handleCardKeyDown(e, () => onOpenExamSets?.(featuredExamSet.id))}
+                className="fj-card-lift"
+                style={{
+                  background: '#FFFFFF',
+                  border: '1px solid #D4D4D8',
+                  borderRadius: 8,
+                  padding: 20,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: 12,
+                      marginBottom: 8,
+                    }}
+                  >
+                    <h3 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
+                      {featuredExamSet.name}
+                    </h3>
+                    <span className="fj-m" style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                      Luyện đề
+                    </span>
+                  </div>
 
-                    <p className="fj-m" style={{ fontSize: 13, marginBottom: 16, minHeight: 38 }}>
-                      {course.activeSessionLabel && course.activeSessionTitle
-                        ? `Đang học: ${course.activeSessionLabel} — ${course.activeSessionTitle}`
-                        : course.description || `${course.stageCount} chặng lộ trình tự học có hướng dẫn.`}
-                    </p>
+                  <p className="fj-m" style={{ fontSize: 13, marginBottom: 16, minHeight: 38 }}>
+                    {featuredExamStats.doingPaperName
+                      ? `Đang làm dở ${featuredExamStats.doingPaperName} (${featuredExamStats.doingEarned}/${featuredExamStats.doingMax} điểm).`
+                      : `Bộ gồm ${featuredExamStats.paperCount} đề thi trọn vẹn với ${featuredExamStats.totalProblems} bài chấm tự động chuẩn Themis.`}
+                  </p>
 
+                  {featuredExamStats.doingPaperName && featuredExamStats.doingMax > 0 && (
                     <div style={{ marginBottom: 16 }}>
                       <div
                         style={{
@@ -1170,223 +1101,44 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
                           marginBottom: 6,
                         }}
                       >
-                        <span className="fj-m">Tiến độ lộ trình</span>
+                        <span className="fj-m">{featuredExamStats.doingPaperName}</span>
                         <b className="fj-mono fj-num">
-                          {course.doneSessions}/{course.totalSessionsWithPrep} buổi ({course.pct}%)
+                          {featuredExamStats.doingEarned}/{featuredExamStats.doingMax} điểm
                         </b>
                       </div>
                       <div className="fj-bar">
                         <i
                           style={{
-                            width: `${course.pct}%`,
-                            background: course.pct === 100 ? '#1B8A4B' : '#D32F2F',
+                            width: `${Math.min(
+                              100,
+                              Math.round((featuredExamStats.doingEarned / featuredExamStats.doingMax) * 100)
+                            )}%`,
+                            background: '#D32F2F',
                           }}
                         />
                       </div>
                     </div>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      borderTop: '1px solid #E4E4E7',
-                      paddingTop: 12,
-                      fontSize: 13,
-                    }}
-                  >
-                    <span className="fj-m fj-num">
-                      {course.stageCount} chặng · {course.totalProblems} bài
-                    </span>
-                    <b style={{ color: '#D32F2F' }}>
-                      Học tiếp <span className="fj-arrow">→</span>
-                    </b>
-                  </div>
+                  )}
                 </div>
-              ))}
 
-              {featuredExamSet && featuredExamStats && (
                 <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onOpenExamSets?.(featuredExamSet.id)}
-                  onKeyDown={(e) => handleCardKeyDown(e, () => onOpenExamSets?.(featuredExamSet.id))}
-                  className="fj-card-lift"
                   style={{
-                    background: '#FFFFFF',
-                    border: '1px solid #D4D4D8',
-                    borderRadius: 8,
-                    padding: 20,
-                    cursor: 'pointer',
                     display: 'flex',
-                    flexDirection: 'column',
                     justifyContent: 'space-between',
+                    alignItems: 'center',
+                    borderTop: '1px solid #E4E4E7',
+                    paddingTop: 12,
+                    fontSize: 13,
                   }}
                 >
-                  <div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'flex-start',
-                        gap: 12,
-                        marginBottom: 8,
-                      }}
-                    >
-                      <h3 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
-                        {featuredExamSet.name}
-                      </h3>
-                      <span className="fj-m" style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
-                        Luyện đề
-                      </span>
-                    </div>
-
-                    <p className="fj-m" style={{ fontSize: 13, marginBottom: 16, minHeight: 38 }}>
-                      {featuredExamStats.doingPaperName
-                        ? `Đang làm dở ${featuredExamStats.doingPaperName} (${featuredExamStats.doingEarned}/${featuredExamStats.doingMax} điểm).`
-                        : `Bộ gồm ${featuredExamStats.paperCount} đề thi trọn vẹn với ${featuredExamStats.totalProblems} bài chấm tự động chuẩn Themis.`}
-                    </p>
-
-                    {featuredExamStats.doingPaperName && featuredExamStats.doingMax > 0 && (
-                      <div style={{ marginBottom: 16 }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            fontSize: 12,
-                            marginBottom: 6,
-                          }}
-                        >
-                          <span className="fj-m">{featuredExamStats.doingPaperName}</span>
-                          <b className="fj-mono fj-num">
-                            {featuredExamStats.doingEarned}/{featuredExamStats.doingMax} điểm
-                          </b>
-                        </div>
-                        <div className="fj-bar">
-                          <i
-                            style={{
-                              width: `${Math.min(
-                                100,
-                                Math.round((featuredExamStats.doingEarned / featuredExamStats.doingMax) * 100)
-                              )}%`,
-                              background: '#D32F2F',
-                            }}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      borderTop: '1px solid #E4E4E7',
-                      paddingTop: 12,
-                      fontSize: 13,
-                    }}
-                  >
-                    <span className="fj-m fj-num">
-                      {featuredExamStats.paperCount} đề · {featuredExamStats.totalProblems} bài
-                    </span>
-                    <b style={{ color: '#D32F2F' }}>
-                      {featuredExamStats.doingPaperName ? 'Làm tiếp' : 'Vào luyện đề'}{' '}
-                      <span className="fj-arrow">→</span>
-                    </b>
-                  </div>
+                  <span className="fj-m fj-num">
+                    {featuredExamStats.paperCount} đề · {featuredExamStats.totalProblems} bài
+                  </span>
+                  <b style={{ color: '#D32F2F' }}>
+                    {featuredExamStats.doingPaperName ? 'Làm tiếp' : 'Vào luyện đề'}{' '}
+                    <span className="fj-arrow">→</span>
+                  </b>
                 </div>
-              )}
-            </div>
-          )}
-
-          {/* Lộ trình Khóa học 3 bậc (Nền tảng · Cơ bản · Nâng cao) */}
-          {discoverCourseSummaries.length > 0 && (
-            <div className="mt-7 pt-5 border-t border-[#E4E4E7]">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3.5">
-                <h3 className="text-[16.5px] font-bold text-[#18181B] m-0">
-                  Lộ trình Khóa học 3 bậc (Nền tảng · Cơ bản · Nâng cao)
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => onOpenSelfStudy?.()}
-                  className="text-[13px] font-semibold text-[#D32F2F] hover:underline bg-transparent border-none p-0 cursor-pointer"
-                >
-                  Xem toàn bộ lộ trình →
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {discoverCourseSummaries.map((course) => (
-                  <div
-                    key={course.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onOpenSelfStudy?.(course.id)}
-                    onKeyDown={(e) => handleCardKeyDown(e, () => onOpenSelfStudy?.(course.id))}
-                    className="fj-card-lift bg-[#FFFFFF] rounded-[8px] p-5 cursor-pointer flex flex-col justify-between"
-                    style={{
-                      border: course.isPendingApproval ? '1px solid #E07B00' : '1px solid #D4D4D8',
-                    }}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="inline-block px-2 py-0.5 rounded bg-[#F4F4F5] text-[#18181B] text-[11.5px] font-bold">
-                          {course.levelLabel}
-                        </span>
-                        {course.isPendingApproval ? (
-                          <span className="inline-block px-2 py-0.5 rounded bg-[#FFFBEB] text-[#B35F00] text-[12px] font-bold">
-                            Chờ duyệt
-                          </span>
-                        ) : !course.requirePayment ? (
-                          <span className="inline-block px-2 py-0.5 rounded bg-[#ECFDF5] text-[#1B8A4B] text-[12px] font-bold">
-                            Miễn phí
-                          </span>
-                        ) : course.tuitionFee ? (
-                          <span className="fj-mono text-[13.5px] font-bold text-[#D32F2F]">
-                            {course.tuitionFee}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <h4 className="text-[17px] font-bold text-[#18181B] m-0 leading-snug">
-                        {course.name}
-                      </h4>
-                      <p className="fj-m text-[13px] mt-1.5 mb-3 leading-relaxed">
-                        {course.description ||
-                          `Lộ trình ${course.stageCount} chặng, ${course.sessionCount} buổi và ${course.totalProblems} bài tập chuẩn Themis.`}
-                      </p>
-
-                      {course.outcomes.length > 0 && (
-                        <ul className="list-none m-0 p-0 space-y-1.5 mb-4">
-                          {course.outcomes.slice(0, 2).map((item, idx) => (
-                            <li
-                              key={idx}
-                              className="flex items-start gap-2 text-[12.5px] text-[#18181B] leading-snug"
-                            >
-                              <Check
-                                className="w-3.5 h-3.5 text-[#1B8A4B] shrink-0 mt-0.5"
-                                aria-hidden="true"
-                              />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E4E4E7] text-[13px]">
-                      <span className="fj-m fj-num">
-                        {course.stageCount} chặng · {course.sessionCount} buổi · {course.totalProblems} bài
-                      </span>
-                      <b style={{ color: course.isPendingApproval ? '#B35F00' : '#D32F2F' }}>
-                        {course.isPendingApproval ? 'Đang chờ duyệt' : 'Xem chi tiết & Đăng ký'}{' '}
-                        <span className="fj-arrow">→</span>
-                      </b>
-                    </div>
-                  </div>
-                ))}
               </div>
             </div>
           )}
@@ -1471,121 +1223,6 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
           )}
         </div>
       )}
-
-      {/* Dải Hai chương trình đào tạo độc lập tại FAMINH (Academic & Marketing Strip — Palette A) */}
-      <section className="mt-9 bg-[#FFFFFF] border border-[#D4D4D8] border-t-2 border-t-[#18181B] rounded-[8px] overflow-hidden">
-        <div className="px-5 py-5 sm:px-6 border-b border-[#E4E4E7]">
-          <h2 className="text-[19px] sm:text-[20px] font-bold text-[#18181B] m-0">
-            Hai chương trình đào tạo độc lập tại FAMINH
-          </h2>
-          <p className="text-[13.5px] text-[#52525B] mt-1 mb-0 leading-relaxed">
-            Chọn hình thức học phù hợp nhất với mục tiêu và thời gian của học sinh — cả hai đều thực hành trực tiếp trên trình chấm chuẩn Themis.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#E4E4E7]">
-          {/* Cột 1: Chương trình 01 · Lớp học Gia sư */}
-          <div className="p-5 sm:p-6 flex flex-col justify-between gap-5">
-            <div>
-              <div className="fj-mono text-[11.5px] font-bold tracking-wide text-[#18181B] uppercase">
-                CHƯƠNG TRÌNH 01 · LỚP HỌC GIA SƯ
-              </div>
-              <h3 className="text-[17px] font-bold text-[#18181B] mt-1.5 mb-2 leading-snug">
-                Dạy kèm trực tiếp 1-1 / Nhóm nhỏ
-              </h3>
-              <p className="text-[13.5px] text-[#52525B] m-0 mb-3.5 leading-relaxed">
-                Thầy dạy trực tiếp theo năng lực và mục tiêu riêng của từng em, giao bài tập phân hóa, chữa tư duy sâu từng buổi và theo dõi tiến độ qua bảng xếp hạng lớp.
-              </p>
-              <ul className="list-none m-0 p-0 space-y-1.5">
-                {[
-                  'Giáo án cá nhân hóa theo sức học từng em',
-                  'Chữa bài & sửa lỗi tư duy trực tiếp cùng thầy',
-                  'Quản lý bài tập và xếp hạng riêng theo lớp',
-                ].map((bullet) => (
-                  <li
-                    key={bullet}
-                    className="flex items-start gap-2 text-[13px] text-[#18181B] leading-snug"
-                  >
-                    <Check
-                      className="w-3.5 h-3.5 text-[#1B8A4B] shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <button
-              type="button"
-              onClick={() => onOpenJoinCodeModal?.()}
-              className="self-start text-[13.5px] font-semibold text-[#D32F2F] hover:text-[#B71C1C] hover:underline bg-transparent border-none p-0 cursor-pointer"
-            >
-              Nhập mã vào lớp gia sư →
-            </button>
-          </div>
-
-          {/* Cột 2: Chương trình 02 · Khóa học trực tuyến */}
-          <div className="p-5 sm:p-6 flex flex-col justify-between gap-5">
-            <div>
-              <div className="fj-mono text-[11.5px] font-bold tracking-wide text-[#D32F2F] uppercase">
-                CHƯƠNG TRÌNH 02 · KHÓA HỌC TRỰC TUYẾN
-              </div>
-              <h3 className="text-[17px] font-bold text-[#18181B] mt-1.5 mb-2 leading-snug">
-                Tự học bài bản theo 3 bậc: Nền tảng · Cơ bản · Nâng cao
-              </h3>
-              <p className="text-[13.5px] text-[#52525B] m-0 mb-3.5 leading-relaxed">
-                Lộ trình quay sẵn chuẩn học thuật theo từng chặng: xem video ngắn, làm câu hỏi đoán output kiểm tra hiểu, giải bài tập có gợi ý 3 bậc và kiểm tra đầu ra.
-              </p>
-              <ul className="list-none m-0 p-0 space-y-1.5">
-                {[
-                  '3 bậc học rõ ràng: Nền tảng → Cơ bản → Nâng cao',
-                  'Chủ động học mọi lúc, gợi ý thuật toán 3 bậc',
-                  'Gửi báo cáo tiến độ hằng tuần qua Zalo phụ huynh',
-                ].map((bullet) => (
-                  <li
-                    key={bullet}
-                    className="flex items-start gap-2 text-[13px] text-[#18181B] leading-snug"
-                  >
-                    <Check
-                      className="w-3.5 h-3.5 text-[#1B8A4B] shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <button
-              type="button"
-              onClick={() => onOpenSelfStudy?.()}
-              className="self-start text-[13.5px] font-semibold text-[#D32F2F] hover:text-[#B71C1C] hover:underline bg-transparent border-none p-0 cursor-pointer"
-            >
-              Khám phá lộ trình 3 bậc khóa học →
-            </button>
-          </div>
-        </div>
-
-        {/* Chân dải: Quyền lợi chung + Lối tắt Phòng luyện đề Themis */}
-        <div className="bg-[#FAFAFA] border-t border-[#E4E4E7] px-5 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[12.5px] text-[#52525B]">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#18181B]">
-              <Check className="w-3.5 h-3.5 text-[#1B8A4B] shrink-0" aria-hidden="true" />
-              <span>Chấm tự động chuẩn Themis (C++/Python)</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#18181B]">
-              <Check className="w-3.5 h-3.5 text-[#1B8A4B] shrink-0" aria-hidden="true" />
-              <span>Bộ đề HSG cấp Huyện/Tỉnh bấm giờ</span>
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenExamSets?.()}
-            className="text-[13px] font-semibold text-[#D32F2F] hover:text-[#B71C1C] hover:underline bg-transparent border-none p-0 cursor-pointer whitespace-nowrap"
-          >
-            Vào phòng Luyện đề Themis →
-          </button>
-        </div>
-      </section>
 
       {/* Bộ đếm ngược kỳ thi */}
       {visibleExams.length > 0 && (

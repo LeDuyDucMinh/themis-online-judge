@@ -1278,8 +1278,6 @@ export const TeacherClassDetail: React.FC<TeacherClassDetailProps> = ({
                 type="button"
                 onClick={() => {
                   setClassAcademicProfile(currentClass.id, {
-                    linkedCourseIds: [],
-                    includeCourseAccess: false,
                     formatLabel: editFormatLabel,
                     scheduleLabel: editScheduleLabel,
                     targetAudience: editTargetAudience,
