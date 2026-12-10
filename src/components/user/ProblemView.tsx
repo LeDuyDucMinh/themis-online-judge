@@ -15,9 +15,10 @@ import { apiService } from '../../services/apiService';
 interface ProblemViewProps {
   problem: Problem;
   onBackToList: () => void;
+  contextLabel?: string;
 }
 
-export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList }) => {
+export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList, contextLabel }) => {
   const {
     submitCode,
     submissions,
@@ -207,29 +208,63 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList 
     <main className="fj-w" style={{ paddingTop: 32, paddingBottom: 64 }}>
       {/* Breadcrumb */}
       <p className="fj-m" style={{ margin: '0 0 16px' }}>
-        <a href="javascript:void(0)" onClick={onBackToList}>
-          Lớp {activeClass?.className || 'CPP04'}
-        </a>{' '}
-        /{' '}
-        <a href="javascript:void(0)" onClick={onBackToList}>
-          {problemTopicName}
-        </a>{' '}
-        / {problem.code || problem.title}
+        {contextLabel ? (
+          <>
+            <button
+              type="button"
+              onClick={onBackToList}
+              className="hover:text-[#D32F2F] bg-transparent border-none cursor-pointer p-0 text-inherit underline underline-offset-[3px]"
+            >
+              {contextLabel}
+            </button>{' '}
+            / <span className="text-[#18181B] font-medium">{problem.code || problem.title}</span>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={onBackToList}
+              className="hover:text-[#D32F2F] bg-transparent border-none cursor-pointer p-0 text-inherit underline underline-offset-[3px]"
+            >
+              Lớp {activeClass?.className || 'CPP04'} · {problemTopicName}
+            </button>{' '}
+            / <span className="text-[#18181B] font-medium">{problem.code || problem.title}</span>
+          </>
+        )}
       </p>
 
-      {/* Tiêu đề & Giới hạn bài */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 28, flexWrap: 'wrap', gap: 16 }}>
-        <h1 style={{ fontSize: 36 }}>{problem.code || problem.title}</h1>
-        <p className="fj-m" style={{ margin: 0 }}>
-          {problem.difficulty} · {problem.timeLimit} giây · {problem.memoryLimit} MB · {problem.totalPoints} điểm
+      {/* Tiêu đề & Giới hạn bài — phẳng trực tiếp trên nền giấy */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          marginBottom: 28,
+          flexWrap: 'wrap',
+          gap: 16,
+        }}
+      >
+        <h1 style={{ fontSize: 36, lineHeight: 1.2, margin: 0 }}>
+          {problem.code}
+          {problem.title && problem.title.trim().toUpperCase() !== problem.code.trim().toUpperCase()
+            ? ` · ${problem.title}`
+            : ''}
+        </h1>
+        <p className="fj-m fj-num" style={{ margin: 0 }}>
+          {problem.difficulty || 'Trung bình'} · {problem.timeLimit} giây · {problem.memoryLimit} MB ·{' '}
+          <b className="fj-mono text-[#D32F2F]">{problem.totalPoints} điểm</b>
         </p>
       </div>
 
-      {/* 2 Cột: Đề bài (trái) và Soạn thảo/Chấm (phải) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: 40, alignItems: 'start' }} className="grid-cols-1 md:grid-cols-[320px_1fr]">
-        {/* CỘT TRÁI: ĐỀ BÀI */}
-        <aside style={{ borderTop: '2px solid #1F1D1A', paddingTop: 16 }}>
-          <h2 style={{ fontSize: 18, marginBottom: 8 }}>Đề bài</h2>
+      {/* 2 Cột: Đề bài (trái, đường kẻ đen 2px) và Soạn thảo/Chấm (phải) */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(320px,40%)_1fr] gap-10 items-start">
+        <aside
+          className="lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto"
+          style={{ borderTop: '2px solid #18181B', paddingTop: 16 }}
+        >
+          <h2 style={{ fontSize: 18, marginBottom: 12 }}>
+            Đề bài
+          </h2>
 
           {/* Đính kèm file tài liệu gốc nếu có */}
           {attachment ? (
@@ -245,7 +280,7 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList 
               </button>
               {attachment.type === 'docx' && attachment.rawHtml ? (
                 <div
-                  className="prose max-w-none text-sm text-[#1F1D1A] leading-relaxed font-sans"
+                  className="prose max-w-none text-sm text-[#18181B] leading-relaxed font-sans"
                   dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(attachment.rawHtml) }}
                 />
               ) : (
@@ -253,7 +288,7 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList 
               )}
             </div>
           ) : (
-            <div style={{ fontSize: 14, lineHeight: 1.6, color: '#1F1D1A', marginBottom: 20 }}>
+            <div style={{ fontSize: 14, lineHeight: 1.6, color: '#18181B', marginBottom: 20 }}>
               {problem.description ? (
                 <MathRenderer content={problem.description} />
               ) : (
@@ -264,40 +299,40 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList 
 
           {/* Ví dụ mẫu (Sample Tests) */}
           {problem.samples && problem.samples.length > 0 && (
-            <div style={{ marginTop: 24, borderTop: '1px solid #D9D2C3', paddingTop: 16 }}>
+            <div style={{ marginTop: 24, borderTop: '1px solid #D4D4D8', paddingTop: 16 }}>
               <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 12 }}>Ví dụ mẫu</h3>
               {problem.samples.map((sample, idx) => (
-                <div key={sample.id || idx} style={{ marginBottom: 16, background: '#FFFDF8', border: '1px solid #D9D2C3', borderRadius: 8, padding: 12 }}>
+                <div key={sample.id || idx} style={{ marginBottom: 16, background: '#FFFFFF', border: '1px solid #D4D4D8', borderRadius: 8, padding: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: '#6B655C' }}>Input</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: '#52525B' }}>Input</span>
                     <button
                       type="button"
                       onClick={() => handleCopy(sample.input, `in-${idx}`)}
-                      style={{ background: 'none', border: 'none', color: copiedKey === `in-${idx}` ? '#2F6B3F' : '#B4281F', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}
+                      style={{ background: 'none', border: 'none', color: copiedKey === `in-${idx}` ? '#1B8A4B' : '#D32F2F', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}
                     >
                       {copiedKey === `in-${idx}` ? 'Đã chép!' : 'Sao chép'}
                     </button>
                   </div>
-                  <pre className="fj-mono" style={{ background: '#F4F0E8', padding: 8, borderRadius: 6, fontSize: 13, margin: '0 0 10px', overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
+                  <pre className="fj-mono" style={{ background: '#FFFFFF', padding: 8, borderRadius: 6, fontSize: 13, margin: '0 0 10px', overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
                     {sample.input || ' '}
                   </pre>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: '#6B655C' }}>Output</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: '#52525B' }}>Output</span>
                     <button
                       type="button"
                       onClick={() => handleCopy(sample.output, `out-${idx}`)}
-                      style={{ background: 'none', border: 'none', color: copiedKey === `out-${idx}` ? '#2F6B3F' : '#B4281F', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}
+                      style={{ background: 'none', border: 'none', color: copiedKey === `out-${idx}` ? '#1B8A4B' : '#D32F2F', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}
                     >
                       {copiedKey === `out-${idx}` ? 'Đã chép!' : 'Sao chép'}
                     </button>
                   </div>
-                  <pre className="fj-mono" style={{ background: '#F4F0E8', padding: 8, borderRadius: 6, fontSize: 13, margin: 0, overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
+                  <pre className="fj-mono" style={{ background: '#FFFFFF', padding: 8, borderRadius: 6, fontSize: 13, margin: 0, overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
                     {sample.output || ' '}
                   </pre>
 
                   {sample.explanation && (
-                    <div style={{ marginTop: 8, fontSize: 12, color: '#6B655C', borderTop: '1px dashed #D9D2C3', paddingTop: 6 }}>
+                    <div style={{ marginTop: 8, fontSize: 12, color: '#52525B', borderTop: '1px dashed #D4D4D8', paddingTop: 6 }}>
                       <b>Giải thích: </b> <MathRenderer content={sample.explanation} />
                     </div>
                   )}
@@ -321,9 +356,9 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList 
         {/* CỘT PHẢI: TRÌNH SOẠN THẢO CODE & KẾT QUẢ CHẤM */}
         <div>
           {/* Hộp soạn code */}
-          <div style={{ border: '1px solid #D9D2C3', borderRadius: 8, overflow: 'hidden' }}>
+          <div style={{ border: '1px solid #D4D4D8', borderRadius: 8, overflow: 'hidden' }}>
             {/* Top Toolbar */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#FFFDF8' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#FFFFFF' }}>
               <select
                 className="fj-f"
                 aria-label="Ngôn ngữ"
@@ -344,8 +379,8 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList 
               </button>
             </div>
 
-            {/* Trình soạn Monaco Editor nền #23201C */}
-            <div style={{ background: '#23201C', padding: '6px 0' }}>
+            {/* Trình soạn Monaco Editor nền #1F1F23 */}
+            <div style={{ background: '#1F1F23', padding: '6px 0' }}>
               <Editor
                 height="420px"
                 language={language === 'cpp' ? 'cpp' : language === 'python' ? 'python' : 'pascal'}
@@ -368,7 +403,7 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList 
             </div>
 
             {/* Bottom Toolbar & Nút Nộp bài */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, padding: '14px 16px', background: '#FFFDF8', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, padding: '14px 16px', background: '#FFFFFF', flexWrap: 'wrap' }}>
               <span className="fj-m" style={{ fontSize: 13 }}>
                 Hệ thống tự hỗ trợ đọc/ghi file kiểu Themis (freopen).
               </span>
@@ -384,11 +419,11 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList 
 
           {/* Vùng Kết quả chấm bài */}
           {!latestSubmission && !isGrading ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: 24, padding: '20px 24px', border: '1.5px dashed #BDB5A3', borderRadius: 8, background: '#FFFDF8' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: 24, padding: '20px 24px', border: '1.5px dashed #BDB5A3', borderRadius: 8, background: '#FFFFFF' }}>
               <svg viewBox="60 14 230 210" width="96" height="88" aria-hidden="true">
                 <g transform="rotate(-3 175 119)">
-                  <rect x="70" y="24" width="210" height="190" rx="6" fill="#FFFDF8" stroke="#1F1D1A" strokeWidth="5"></rect>
-                  <path d="M94 62h60M110 86h90M110 110h50M94 134h70M110 158h100" stroke="#1F1D1A" strokeWidth="5" strokeLinecap="round" fill="none"></path>
+                  <rect x="70" y="24" width="210" height="190" rx="6" fill="#FFFFFF" stroke="#18181B" strokeWidth="5"></rect>
+                  <path d="M94 62h60M110 86h90M110 110h50M94 134h70M110 158h100" stroke="#18181B" strokeWidth="5" strokeLinecap="round" fill="none"></path>
                 </g>
               </svg>
               <div>

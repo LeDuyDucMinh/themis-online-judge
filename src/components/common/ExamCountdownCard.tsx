@@ -12,8 +12,8 @@ const VN_WEEKDAYS = [
 ];
 
 export const EXAM_COLOR_SWATCHES = [
-  '#1F1D1A', // Đen mực ấm
-  '#B4281F', // Đỏ FAMINH
+  '#18181B', // Đen mực ấm
+  '#D32F2F', // Đỏ FAMINH
   '#26653A', // Xanh lá trầm
   '#8F5A08', // Vàng đất ấm
   '#25364B', // Xanh navy trầm
@@ -81,7 +81,7 @@ export function normalizeHexColor(hex?: string): string {
   const raw = (hex || '').trim();
   if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) return raw.toUpperCase();
   if (/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) return `#${raw.toUpperCase()}`;
-  return '#1F1D1A';
+  return '#18181B';
 }
 
 export type ExamCountdownPhase = 'upcoming' | 'today' | 'ongoing' | 'ended' | 'expired';
@@ -219,7 +219,7 @@ export const ExamCountdownCard: React.FC<ExamCountdownCardProps> = ({
   const safeBgColor = normalizeHexColor(exam.bgColor);
   const isLightText = useImage ? true : !isLightHexColor(safeBgColor);
 
-  const primaryText = isLightText ? '#FFFFFF' : '#1F1D1A';
+  const primaryText = isLightText ? '#FFFFFF' : '#18181B';
   const mutedText = isLightText ? 'rgba(255, 255, 255, 0.74)' : 'rgba(31, 29, 26, 0.72)';
   const subtlePillBg = isLightText ? 'rgba(255, 255, 255, 0.16)' : 'rgba(31, 29, 26, 0.1)';
 

@@ -1,5 +1,6 @@
 export type UserRole = 'ADMIN' | 'TEACHER' | 'USER';
 export type AccountRole = 'admin' | 'teacher' | 'student';
+export type AdminWorkspaceMode = 'admin' | 'teacher';
 
 export interface StudentUser {
   id: string;
@@ -181,7 +182,7 @@ export interface ExamCountdown {
   examDate: string; // YYYY-MM-DD (giờ Việt Nam UTC+7)
   examTime: string; // HH:mm (ví dụ "07:30")
   bgType: ExamBackgroundType;
-  bgColor: string; // Mã màu HEX (ví dụ "#1F1D1A", "#B4281F")
+  bgColor: string; // Mã màu HEX (ví dụ "#18181B", "#D32F2F")
   bgImageUrl?: string; // Data URL ảnh nền tùy chọn (tự làm tối nhẹ)
   audienceClassId: string; // 'ALL' = Tất cả học sinh, hoặc ID lớp cụ thể
   expireBehavior: ExamExpireBehavior;
@@ -263,6 +264,59 @@ export function isProblemInClass(
   }
 
   return false;
+}
+
+/**
+ * Kiểm tra xem một chủ đề (Topic) có đang được giao cho lớp học cụ thể hay không:
+ * - Nếu gán đích danh classId -> luôn khớp.
+ * - Nếu gán 'ALL' -> chỉ áp dụng cho các lớp học thuộc cùng Giáo viên sở hữu chủ đề đó (cô lập giữa các giáo viên).
+ */
+export function isTopicAssignedToClass(
+  topic: Topic,
+  classId: string,
+  classroom?: Classroom | null
+): boolean {
+  if (!classId) return false;
+  const ids =
+    topic.classIds && topic.classIds.length > 0
+      ? topic.classIds
+      : topic.classId
+      ? [topic.classId]
+      : ['ALL'];
+  if (ids.includes(classId)) return true;
+  if (ids.includes('ALL')) {
+    return !classroom?.teacherId || isResourceOwnedByTeacher(topic.teacherId, classroom.teacherId);
+  }
+  return false;
+}
+
+/**
+ * Trộn danh sách classIds khi một Giáo viên chỉnh sửa phần giao lớp của một Chủ đề dùng chung,
+ * đảm bảo KHÔNG làm mất các lớp thuộc Giáo viên khác (hoặc trạng thái 'ALL' của chủ đề không thuộc mình).
+ */
+export function mergeTeacherTopicClassIds(
+  existingIds: string[],
+  myClassIds: string[],
+  nextMySelectedIds: string[],
+  isTopicOwnedByMe: boolean
+): string[] {
+  const mySet = new Set(myClassIds);
+  const otherIds = existingIds.filter((id) => id && id !== 'ALL' && !mySet.has(id));
+  const preserveOthersAll = existingIds.includes('ALL') && !isTopicOwnedByMe;
+
+  if (isTopicOwnedByMe && otherIds.length === 0 && nextMySelectedIds.includes('ALL')) {
+    return ['ALL'];
+  }
+
+  const normalizedMy = nextMySelectedIds.includes('ALL')
+    ? myClassIds
+    : nextMySelectedIds.filter((id) => id && id !== 'ALL');
+
+  const merged = Array.from(new Set([...otherIds, ...normalizedMy]));
+  if (preserveOthersAll && !merged.includes('ALL')) {
+    return ['ALL', ...merged];
+  }
+  return merged;
 }
 
 

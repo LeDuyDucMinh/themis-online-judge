@@ -489,23 +489,23 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px] animate-in fade-in duration-150"
       style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
     >
-      <div className="tc-editorial-modal bg-white border border-[#D9D2C3] rounded-2xl max-w-[820px] w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden relative text-[#1F1D1A]">
+      <div className="tc-editorial-modal bg-white border border-[#D4D4D8] rounded-2xl max-w-[820px] w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden relative text-[#18181B]">
         {/* Header */}
-        <div className="shrink-0 px-7 pt-6 pb-4 border-b border-[#E6E0D3] flex items-start justify-between gap-4 bg-white">
+        <div className="shrink-0 px-7 pt-6 pb-4 border-b border-[#E4E4E7] flex items-start justify-between gap-4 bg-white">
           <div className="min-w-0">
             <h3
-              className="text-[21px] sm:text-[22px] font-bold tracking-tight text-[#1F1D1A] leading-snug truncate"
+              className="text-[21px] sm:text-[22px] font-bold tracking-tight text-[#18181B] leading-snug truncate"
               style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
             >
               Test case
               {headerIdentifier && (
                 <>
-                  <span className="text-[#6B655C] font-normal mx-1.5">·</span>
+                  <span className="text-[#52525B] font-normal mx-1.5">·</span>
                   <span>{headerIdentifier}</span>
                 </>
               )}
             </h3>
-            <p className="text-[13px] text-[#6B655C] mt-1 leading-relaxed">
+            <p className="text-[13px] text-[#52525B] mt-1 leading-relaxed">
               Nạp bộ test dạng .ZIP, hệ thống tự ghép cặp .INP / .OUT. File đi thẳng lên kho lưu trữ, không nặng trình duyệt.
             </p>
           </div>
@@ -514,7 +514,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
             type="button"
             onClick={handleSafeClose}
             disabled={isLoadingTests}
-            className="p-1.5 -mr-1.5 rounded-lg text-[#6B655C] hover:text-[#1F1D1A] hover:bg-[#FAF7EE] transition-colors cursor-pointer disabled:opacity-40 shrink-0"
+            className="p-1.5 -mr-1.5 rounded-lg text-[#52525B] hover:text-[#18181B] hover:bg-[#FAFAFA] transition-colors cursor-pointer disabled:opacity-40 shrink-0"
             title="Đóng (Phím ESC hoặc click ra ngoài)"
           >
             <X className="w-5 h-5" />
@@ -524,9 +524,9 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto bg-white">
           {/* Top Config Row: Giới hạn thời gian · Giới hạn bộ nhớ · Thang điểm */}
-          <div className="px-7 py-5 border-b border-[#E6E0D3] grid grid-cols-1 md:grid-cols-[1fr_1fr_1.55fr] gap-5 items-end">
+          <div className="px-7 py-5 border-b border-[#E4E4E7] grid grid-cols-1 md:grid-cols-[1fr_1fr_1.55fr] gap-5 items-end">
             <div>
-              <label className="block text-[13px] font-bold text-[#1F1D1A] mb-2">
+              <label className="block text-[13px] font-bold text-[#18181B] mb-2">
                 Giới hạn thời gian
               </label>
               <div className="flex items-center gap-2">
@@ -537,14 +537,14 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                   max="10.0"
                   value={timeLimit}
                   onChange={(e) => setTimeLimit(parseFloat(e.target.value))}
-                  className="h-10 w-full px-3.5 bg-white border border-[#D9D2C3] rounded-lg text-[14px] text-[#1F1D1A] font-mono focus:outline-none focus:border-[#1F1D1A] transition-colors"
+                  className="h-10 w-full px-3.5 bg-white border border-[#D4D4D8] rounded-lg text-[14px] text-[#18181B] font-mono focus:outline-none focus:border-[#18181B] transition-colors"
                 />
-                <span className="text-[13px] text-[#6B655C] shrink-0">giây</span>
+                <span className="text-[13px] text-[#52525B] shrink-0">giây</span>
               </div>
             </div>
 
             <div>
-              <label className="block text-[13px] font-bold text-[#1F1D1A] mb-2">
+              <label className="block text-[13px] font-bold text-[#18181B] mb-2">
                 Giới hạn bộ nhớ
               </label>
               <div className="flex items-center gap-2">
@@ -554,14 +554,14 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                   max="2048"
                   value={memoryLimit}
                   onChange={(e) => setMemoryLimit(parseInt(e.target.value))}
-                  className="h-10 w-full px-3.5 bg-white border border-[#D9D2C3] rounded-lg text-[14px] text-[#1F1D1A] font-mono focus:outline-none focus:border-[#1F1D1A] transition-colors"
+                  className="h-10 w-full px-3.5 bg-white border border-[#D4D4D8] rounded-lg text-[14px] text-[#18181B] font-mono focus:outline-none focus:border-[#18181B] transition-colors"
                 />
-                <span className="text-[13px] text-[#6B655C] shrink-0">MB</span>
+                <span className="text-[13px] text-[#52525B] shrink-0">MB</span>
               </div>
             </div>
 
             <div>
-              <label className="block text-[13px] font-bold text-[#1F1D1A] mb-2">
+              <label className="block text-[13px] font-bold text-[#18181B] mb-2">
                 Thang điểm
               </label>
               <div className="flex items-center gap-2">
@@ -595,7 +595,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                     }
                   }}
                   placeholder="10"
-                  className="h-10 w-[76px] shrink-0 px-3 bg-white border border-[#D9D2C3] rounded-lg text-[14px] text-[#1F1D1A] font-mono focus:outline-none focus:border-[#1F1D1A] transition-colors"
+                  className="h-10 w-[76px] shrink-0 px-3 bg-white border border-[#D4D4D8] rounded-lg text-[14px] text-[#18181B] font-mono focus:outline-none focus:border-[#18181B] transition-colors"
                 />
                 <div className="flex items-center gap-1.5 shrink-0">
                   {[5, 10, 100].map((preset) => (
@@ -612,8 +612,8 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                       }}
                       className={`h-10 min-w-[38px] px-2.5 rounded-lg text-[13px] font-medium border transition-colors cursor-pointer ${
                         Math.abs(totalPoints - preset) < 1e-6
-                          ? 'tc-preset-active bg-[#1F1D1A] text-white border-[#1F1D1A]'
-                          : 'bg-white text-[#1F1D1A] border-[#D9D2C3] hover:border-[#1F1D1A]'
+                          ? 'tc-preset-active bg-[#18181B] text-white border-[#18181B]'
+                          : 'bg-white text-[#18181B] border-[#D4D4D8] hover:border-[#18181B]'
                       }`}
                     >
                       {preset}
@@ -624,7 +624,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                   <button
                     type="button"
                     onClick={handleAutoDistributePoints}
-                    className="text-[12.5px] leading-[1.25] text-[#B4281F] hover:text-[#8F1F18] underline underline-offset-2 text-left ml-1 max-w-[78px] cursor-pointer transition-colors"
+                    className="text-[12.5px] leading-[1.25] text-[#D32F2F] hover:text-[#B71C1C] underline underline-offset-2 text-left ml-1 max-w-[78px] cursor-pointer transition-colors"
                   >
                     Chia đều lại điểm
                   </button>
@@ -634,7 +634,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
           </div>
 
           {/* Dropzone Nạp Bộ Test */}
-          <div className="px-7 py-6 border-b border-[#E6E0D3]">
+          <div className="px-7 py-6 border-b border-[#E4E4E7]">
             <div
               onDragOver={(e) => {
                 e.preventDefault();
@@ -644,8 +644,8 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
               onDrop={handleDrop}
               className={`rounded-xl border border-dashed px-6 py-7 text-center transition-all ${
                 isDragOver
-                  ? 'bg-[#FDF2F0] border-[#B4281F] scale-[1.005]'
-                  : 'bg-[#FAF7EE] border-[#D5CCBC] hover:border-[#B4281F]/60'
+                  ? 'bg-[#FDF2F0] border-[#D32F2F] scale-[1.005]'
+                  : 'bg-[#FAFAFA] border-[#D4D4D8] hover:border-[#D32F2F]/60'
               }`}
             >
               {/* Biểu tượng thư mục .ZIP tối giản */}
@@ -658,7 +658,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
               >
                 <path
                   d="M6 10.5C6 8.84315 7.34315 7.5 9 7.5H23.5L28 13H55C56.6569 13 58 14.3431 58 16V38.5C58 40.1569 56.6569 41.5 55 41.5H9C7.34315 41.5 6 40.1569 6 38.5V10.5Z"
-                  stroke="#1F1D1A"
+                  stroke="#18181B"
                   strokeWidth="1.75"
                   strokeLinejoin="round"
                 />
@@ -667,7 +667,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                   y1="14"
                   x2="32"
                   y2="40.5"
-                  stroke="#B4281F"
+                  stroke="#D32F2F"
                   strokeWidth="2"
                   strokeDasharray="4 3.5"
                   strokeLinecap="round"
@@ -675,18 +675,18 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
               </svg>
 
               <h4
-                className="text-[16px] font-bold text-[#1F1D1A]"
+                className="text-[16px] font-bold text-[#18181B]"
                 style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
               >
                 {isLoadingTests ? 'Đang xử lý gói test...' : 'Kéo thả file .ZIP vào đây'}
               </h4>
-              <p className="text-[13px] text-[#6B655C] mt-1.5 max-w-[460px] mx-auto leading-relaxed">
+              <p className="text-[13px] text-[#52525B] mt-1.5 max-w-[460px] mx-auto leading-relaxed">
                 Chọn file .ZIP hoặc cả thư mục test. Hệ thống tự nén gọn và tự động chia nhiều gói con nếu vượt quá 50 MB.
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-2.5 mt-5">
                 <label
-                  className={`tc-btn-primary cursor-pointer inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#B4281F] hover:bg-[#962018] text-white text-[13px] font-semibold transition-colors ${
+                  className={`tc-btn-primary cursor-pointer inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[13px] font-semibold transition-colors ${
                     isLoadingTests ? 'opacity-50 pointer-events-none' : ''
                   }`}
                 >
@@ -704,7 +704,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                 </label>
 
                 <label
-                  className={`cursor-pointer inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-white hover:bg-[#F3EFE4] text-[#1F1D1A] text-[13px] font-semibold border border-[#1F1D1A] transition-colors ${
+                  className={`cursor-pointer inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-white hover:bg-[#F4F4F6] text-[#18181B] text-[13px] font-semibold border border-[#18181B] transition-colors ${
                     isLoadingTests ? 'opacity-50 pointer-events-none' : ''
                   }`}
                 >
@@ -725,7 +725,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                 </label>
 
                 <label
-                  className={`cursor-pointer inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-white hover:bg-[#F3EFE4] text-[#1F1D1A] text-[13px] font-semibold border border-[#1F1D1A] transition-colors ${
+                  className={`cursor-pointer inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-white hover:bg-[#F4F4F6] text-[#18181B] text-[13px] font-semibold border border-[#18181B] transition-colors ${
                     isLoadingTests ? 'opacity-50 pointer-events-none' : ''
                   }`}
                 >
@@ -748,21 +748,21 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
 
           {/* Dải trạng thái Cloud / Tiến trình / Cảnh báo lỗi */}
           {hasStatusSection && (
-            <div className="px-7 py-4 border-b border-[#E6E0D3] space-y-3">
+            <div className="px-7 py-4 border-b border-[#E4E4E7] space-y-3">
               {isLoadingTests && uploadStage && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1F1D1A]">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#B4281F] shrink-0" />
+                    <div className="flex items-center gap-2 text-[13px] font-semibold text-[#18181B]">
+                      <Loader2 className="w-4 h-4 animate-spin text-[#D32F2F] shrink-0" />
                       <span>{uploadStage.label}</span>
                     </div>
-                    <span className="text-[13px] font-mono font-semibold text-[#1F1D1A]">
+                    <span className="text-[13px] font-mono font-semibold text-[#18181B]">
                       {uploadStage.percent}%
                     </span>
                   </div>
-                  <div className="w-full h-1.5 bg-[#EAE4D7] rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-[#E4E4E7] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#B4281F] transition-all duration-200"
+                      className="h-full bg-[#D32F2F] transition-all duration-200"
                       style={{ width: `${Math.max(4, uploadStage.percent)}%` }}
                     />
                   </div>
@@ -777,9 +777,9 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                       <span className="font-bold text-[#B45309]">
                         Gói test mới sẵn sàng tải lên ({pendingUpload.pairs.length} test)
                       </span>
-                      <span className="text-[#6B655C] ml-1.5">
+                      <span className="text-[#52525B] ml-1.5">
                         dung lượng{' '}
-                        <span className="font-mono text-[#1F1D1A]">
+                        <span className="font-mono text-[#18181B]">
                           {formatSizeMb(pendingUpload.totalBytes)}
                         </span>
                         {pendingUpload.mode === 'zip'
@@ -789,7 +789,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                           : ' (tự nén .ZIP)'}
                       </span>
                     </div>
-                    <p className="text-[12.5px] text-[#6B655C] mt-1">
+                    <p className="text-[12.5px] text-[#52525B] mt-1">
                       Bấm <b>Lưu cấu hình test</b> ở góc dưới bên phải để tải gói test lên Cloud.
                     </p>
                   </div>
@@ -804,14 +804,14 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                       <span className="font-bold text-[#2E7D32]">
                         Đã nạp {testCases.length} test lên Cloud
                       </span>
-                      <span className="text-[#6B655C] ml-2">
+                      <span className="text-[#52525B] ml-2">
                         tổng điểm{' '}
-                        <span className="font-mono text-[#1F1D1A]">
+                        <span className="font-mono text-[#18181B]">
                           {formatPointValue(currentSumPoints)} / {formatPointValue(totalPoints)}
                         </span>
                       </span>
                     </div>
-                    <p className="text-[12.5px] text-[#6B655C] mt-1">
+                    <p className="text-[12.5px] text-[#52525B] mt-1">
                       Nội dung test được ẩn sẵn để mở trang nhanh. Bấm Xem / Sửa ở từng dòng khi cần kiểm tra.
                     </p>
                   </div>
@@ -819,23 +819,23 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
               )}
 
               {parseError && (
-                <div className="p-3.5 rounded-lg bg-[#FDF2F0] border border-[#EBC5BF] flex items-start justify-between gap-3 text-[#8F1F18] animate-in fade-in duration-150">
+                <div className="p-3.5 rounded-lg bg-[#FDF2F0] border border-[#EBC5BF] flex items-start justify-between gap-3 text-[#B71C1C] animate-in fade-in duration-150">
                   <div className="flex items-start gap-2.5">
-                    <AlertTriangle className="w-4 h-4 text-[#B4281F] shrink-0 mt-0.5" />
+                    <AlertTriangle className="w-4 h-4 text-[#D32F2F] shrink-0 mt-0.5" />
                     <div>
                       <h5
-                        className="font-bold text-[13px] text-[#8F1F18]"
+                        className="font-bold text-[13px] text-[#B71C1C]"
                         style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
                       >
                         Có lỗi xảy ra
                       </h5>
-                      <p className="text-[12.5px] text-[#8F1F18]/90 mt-0.5 leading-relaxed">{parseError}</p>
+                      <p className="text-[12.5px] text-[#B71C1C]/90 mt-0.5 leading-relaxed">{parseError}</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setParseError(null)}
-                    className="p-1 rounded-md hover:bg-[#B4281F]/10 text-[#B4281F] transition-colors cursor-pointer"
+                    className="p-1 rounded-md hover:bg-[#D32F2F]/10 text-[#D32F2F] transition-colors cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -848,17 +848,17 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
           <div className="px-7 py-5">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <h4
-                className="text-[17px] font-bold text-[#1F1D1A]"
+                className="text-[17px] font-bold text-[#18181B]"
                 style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
               >
                 Danh sách test{' '}
-                <span className="font-normal text-[#6B655C]">({testCases.length})</span>
+                <span className="font-normal text-[#52525B]">({testCases.length})</span>
               </h4>
 
               <div className="flex flex-wrap items-center gap-4">
-                <span className="text-[13px] text-[#6B655C]">
+                <span className="text-[13px] text-[#52525B]">
                   Tổng{' '}
-                  <span className="font-mono text-[#1F1D1A] ml-1">
+                  <span className="font-mono text-[#18181B] ml-1">
                     {formatPointValue(currentSumPoints)} / {formatPointValue(totalPoints)}
                   </span>
                 </span>
@@ -866,7 +866,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                 <button
                   type="button"
                   onClick={handleAutoDistributePoints}
-                  className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-[#FAF7EE] text-[#1F1D1A] text-[13px] font-semibold border border-[#1F1D1A] transition-colors cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-[#FAFAFA] text-[#18181B] text-[13px] font-semibold border border-[#18181B] transition-colors cursor-pointer"
                 >
                   Chia đều điểm
                 </button>
@@ -874,7 +874,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                 <button
                   type="button"
                   onClick={handleAddManualTest}
-                  className="text-[13px] font-semibold text-[#B4281F] hover:text-[#8F1F18] transition-colors cursor-pointer"
+                  className="text-[13px] font-semibold text-[#D32F2F] hover:text-[#B71C1C] transition-colors cursor-pointer"
                 >
                   + Thêm test thủ công
                 </button>
@@ -882,12 +882,12 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
             </div>
 
             {testCases.length === 0 ? (
-              <div className="py-10 px-6 text-center bg-[#FAF7EE] rounded-xl border border-dashed border-[#D5CCBC] text-[#6B655C]">
+              <div className="py-10 px-6 text-center bg-[#FAFAFA] rounded-xl border border-dashed border-[#D4D4D8] text-[#52525B]">
                 <FolderArchive className="w-8 h-8 mx-auto text-[#8C8478] mb-2" />
-                <p className="text-[13px] font-medium text-[#1F1D1A]">
+                <p className="text-[13px] font-medium text-[#18181B]">
                   Chưa có test case nào cho bài tập này.
                 </p>
-                <p className="text-[12.5px] mt-1 text-[#6B655C]">
+                <p className="text-[12.5px] mt-1 text-[#52525B]">
                   Bấm <b>Nạp file .ZIP</b>, <b>Nạp cả thư mục</b> hoặc <b>+ Thêm test thủ công</b> để bắt đầu.
                 </p>
               </div>
@@ -895,7 +895,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
               <div className="overflow-x-auto">
                 <div className="min-w-[600px]">
                   {/* Header hàng bảng */}
-                  <div className="grid grid-cols-[44px_minmax(130px,1.5fr)_110px_115px_85px_145px] items-center gap-3 py-2.5 border-t-[1.5px] border-t-[#1F1D1A] border-b border-b-[#E6E0D3] text-[12.5px] font-medium text-[#6B655C]">
+                  <div className="grid grid-cols-[44px_minmax(130px,1.5fr)_110px_115px_85px_145px] items-center gap-3 py-2.5 border-t-[1.5px] border-t-[#18181B] border-b border-b-[#E4E4E7] text-[12.5px] font-medium text-[#52525B]">
                     <span>#</span>
                     <span>Test</span>
                     <span>Trạng thái</span>
@@ -915,9 +915,9 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                       const isOutputTruncated = !isZipBacked && (tc.expectedOutput || '').length > 1000;
 
                       return (
-                        <div key={tc.id || idx} className="border-b border-[#ECE7DC]">
-                          <div className="grid grid-cols-[44px_minmax(130px,1.5fr)_110px_115px_85px_145px] items-center gap-3 py-3 hover:bg-[#FAF7EE]/70 transition-colors">
-                            <span className="font-mono text-[13.5px] text-[#6B655C]">
+                        <div key={tc.id || idx} className="border-b border-[#E4E4E7]">
+                          <div className="grid grid-cols-[44px_minmax(130px,1.5fr)_110px_115px_85px_145px] items-center gap-3 py-3 hover:bg-[#FAFAFA]/70 transition-colors">
+                            <span className="font-mono text-[13.5px] text-[#52525B]">
                               {idx + 1}
                             </span>
 
@@ -925,7 +925,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                               type="text"
                               value={typeof tc.name === 'object' ? JSON.stringify(tc.name) : String(tc.name || '')}
                               onChange={(e) => handleUpdateTest(tc.id, 'name', e.target.value)}
-                              className="tc-inline-name bg-transparent border-0 p-0 font-bold text-[14px] text-[#1F1D1A] focus:outline-none focus:underline w-full"
+                              className="tc-inline-name bg-transparent border-0 p-0 font-bold text-[14px] text-[#18181B] focus:outline-none focus:underline w-full"
                             />
 
                             <div>
@@ -972,9 +972,9 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                                     return next;
                                   });
                                 }}
-                                className="w-[68px] h-8 px-2 bg-white border border-[#D9D2C3] rounded-md text-[13px] text-[#1F1D1A] font-mono text-right focus:outline-none focus:border-[#1F1D1A] transition-colors"
+                                className="w-[68px] h-8 px-2 bg-white border border-[#D4D4D8] rounded-md text-[13px] text-[#18181B] font-mono text-right focus:outline-none focus:border-[#18181B] transition-colors"
                               />
-                              <span className="text-[13px] text-[#6B655C]">đ</span>
+                              <span className="text-[13px] text-[#52525B]">đ</span>
                             </div>
 
                             <button
@@ -982,8 +982,8 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                               onClick={() => handleUpdateTest(tc.id, 'isHidden', !tc.isHidden)}
                               className={`text-left text-[13px] font-medium cursor-pointer transition-colors ${
                                 tc.isHidden
-                                  ? 'text-[#6B655C] hover:text-[#1F1D1A]'
-                                  : 'text-[#1F1D1A] hover:text-[#B4281F]'
+                                  ? 'text-[#52525B] hover:text-[#18181B]'
+                                  : 'text-[#18181B] hover:text-[#D32F2F]'
                               }`}
                               title={
                                 tc.isHidden
@@ -998,7 +998,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleToggleExpandTest(tc)}
-                                className="text-[13px] font-semibold text-[#B4281F] hover:text-[#8F1F18] transition-colors cursor-pointer"
+                                className="text-[13px] font-semibold text-[#D32F2F] hover:text-[#B71C1C] transition-colors cursor-pointer"
                                 title="Mở xem hoặc sửa nội dung test này"
                               >
                                 {isExpanded ? 'Thu gọn' : 'Xem / Sửa'}
@@ -1007,7 +1007,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleRemoveTest(tc.id)}
-                                className="text-[13px] font-medium text-[#6B655C] hover:text-[#B4281F] transition-colors cursor-pointer"
+                                className="text-[13px] font-medium text-[#52525B] hover:text-[#D32F2F] transition-colors cursor-pointer"
                                 title="Xóa test này"
                               >
                                 Xóa
@@ -1017,24 +1017,24 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
 
                           {/* Khung chi tiết khi giáo viên bấm Xem / Sửa */}
                           {isExpanded && (
-                            <div className="mb-3 p-4 rounded-xl bg-[#FAF7EE] border border-[#E6E0D3]">
+                            <div className="mb-3 p-4 rounded-xl bg-[#FAFAFA] border border-[#E4E4E7]">
                               {loadingDetailId === tc.id ? (
-                                <div className="flex items-center gap-2 text-[13px] text-[#6B655C] py-1">
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#B4281F]" />
+                                <div className="flex items-center gap-2 text-[13px] text-[#52525B] py-1">
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D32F2F]" />
                                   <span>Đang tải nội dung test...</span>
                                 </div>
                               ) : isZipBacked ? (
-                                <div className="flex items-start gap-2.5 text-[13px] text-[#1F1D1A]">
+                                <div className="flex items-start gap-2.5 text-[13px] text-[#18181B]">
                                   <FolderArchive className="w-4 h-4 text-[#2E7D32] shrink-0 mt-0.5" />
-                                  <span className="leading-relaxed text-[#6B655C]">
-                                    Dữ liệu test được lưu gọn trong gói nén <b className="text-[#1F1D1A]">.ZIP</b> trên Cloud Storage nên không tải về trình duyệt. Nếu cần sửa nội dung, hãy chỉnh file trên máy tính rồi kéo thả nạp lại gói .ZIP / Thư mục.
+                                  <span className="leading-relaxed text-[#52525B]">
+                                    Dữ liệu test được lưu gọn trong gói nén <b className="text-[#18181B]">.ZIP</b> trên Cloud Storage nên không tải về trình duyệt. Nếu cần sửa nội dung, hãy chỉnh file trên máy tính rồi kéo thả nạp lại gói .ZIP / Thư mục.
                                   </span>
                                 </div>
                               ) : (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                                   <div>
                                     <div className="flex items-center justify-between mb-1.5">
-                                      <span className="text-[11.5px] font-bold text-[#6B655C] uppercase tracking-wide">
+                                      <span className="text-[11.5px] font-bold text-[#52525B] uppercase tracking-wide">
                                         Input
                                       </span>
                                       {isInputTruncated && (
@@ -1051,7 +1051,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                                         if (!isInputTruncated) handleUpdateTest(tc.id, 'input', e.target.value);
                                       }}
                                       placeholder="Dữ liệu vào..."
-                                      className={`w-full p-2.5 bg-white border border-[#D9D2C3] rounded-lg text-[12.5px] text-[#1F1D1A] font-mono focus:outline-none focus:border-[#1F1D1A] ${
+                                      className={`w-full p-2.5 bg-white border border-[#D4D4D8] rounded-lg text-[12.5px] text-[#18181B] font-mono focus:outline-none focus:border-[#18181B] ${
                                         isInputTruncated ? 'cursor-not-allowed opacity-85' : ''
                                       }`}
                                     />
@@ -1059,7 +1059,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
 
                                   <div>
                                     <div className="flex items-center justify-between mb-1.5">
-                                      <span className="text-[11.5px] font-bold text-[#6B655C] uppercase tracking-wide">
+                                      <span className="text-[11.5px] font-bold text-[#52525B] uppercase tracking-wide">
                                         Expected Output
                                       </span>
                                       {isOutputTruncated && (
@@ -1077,7 +1077,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
                                           handleUpdateTest(tc.id, 'expectedOutput', e.target.value);
                                       }}
                                       placeholder="Đáp án đúng..."
-                                      className={`w-full p-2.5 bg-white border border-[#D9D2C3] rounded-lg text-[12.5px] text-[#1F1D1A] font-mono focus:outline-none focus:border-[#1F1D1A] ${
+                                      className={`w-full p-2.5 bg-white border border-[#D4D4D8] rounded-lg text-[12.5px] text-[#18181B] font-mono focus:outline-none focus:border-[#18181B] ${
                                         isOutputTruncated ? 'cursor-not-allowed opacity-85' : ''
                                       }`}
                                     />
@@ -1097,8 +1097,8 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
         </div>
 
         {/* Sticky Footer */}
-        <div className="shrink-0 px-7 py-4 bg-white border-t border-[#E6E0D3] flex items-center justify-between gap-4">
-          <span className="text-[13px] text-[#6B655C]">
+        <div className="shrink-0 px-7 py-4 bg-white border-t border-[#E4E4E7] flex items-center justify-between gap-4">
+          <span className="text-[13px] text-[#52525B]">
             Tổng {testCases.length} test · thang điểm {formatPointValue(totalPoints)}
           </span>
 
@@ -1107,7 +1107,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
               type="button"
               onClick={handleSafeClose}
               disabled={isLoadingTests}
-              className="text-[13.5px] font-semibold text-[#1F1D1A] hover:text-[#B4281F] transition-colors cursor-pointer disabled:opacity-40"
+              className="text-[13.5px] font-semibold text-[#18181B] hover:text-[#D32F2F] transition-colors cursor-pointer disabled:opacity-40"
             >
               Đóng
             </button>
@@ -1116,7 +1116,7 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
               type="button"
               onClick={handleSaveAll}
               disabled={isLoadingTests}
-              className="tc-btn-primary px-5 py-2.5 rounded-lg bg-[#B4281F] hover:bg-[#962018] text-white text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              className="tc-btn-primary px-5 py-2.5 rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               {isLoadingTests && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{pendingUpload ? 'Tải gói .ZIP & Lưu cấu hình' : 'Lưu cấu hình test'}</span>

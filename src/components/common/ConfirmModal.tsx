@@ -29,9 +29,9 @@ export const ConfirmModal: React.FC = () => {
       onClick={(e) => {
         if (e.target === e.currentTarget) closeConfirmModal();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md fj-modal-backdrop"
     >
-      <div className="bg-slate-900 border border-red-500/40 rounded-3xl max-w-md w-full shadow-2xl overflow-hidden relative p-6 text-center animate-in zoom-in-95 duration-150">
+      <div className="bg-slate-900 border border-red-500/40 rounded-3xl max-w-md w-full shadow-2xl overflow-hidden relative p-6 text-center fj-modal-panel">
         {/* Close Button */}
         <button
           onClick={closeConfirmModal}

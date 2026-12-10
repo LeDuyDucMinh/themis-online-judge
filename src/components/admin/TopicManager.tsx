@@ -1,6 +1,13 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useJudge } from '../../context/JudgeContext';
-import type { Topic, Problem, Classroom } from '../../types/judge';
+import {
+  isTopicAssignedToClass,
+  isResourceOwnedByTeacher,
+  mergeTeacherTopicClassIds,
+  type Topic,
+  type Problem,
+  type Classroom,
+} from '../../types/judge';
 import { idbService } from '../../services/db';
 import { storageService } from '../../services/storageService';
 import { ProblemEditorModal } from './ProblemEditorModal';
@@ -18,6 +25,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
     topics,
     problems,
     classes,
+    adminEmail,
     activeClassId,
     addTopic,
     updateTopic,
@@ -89,11 +97,8 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
   // Helper kiểm tra một chủ đề có thuộc lớp học được lọc không
   const isTopicInClass = (t: Topic, filterClassId: string): boolean => {
     if (filterClassId === 'ALL') return true;
-    const ids = t.classIds && t.classIds.length > 0
-      ? t.classIds
-      : (t.classId ? [t.classId] : ['ALL']);
-    if (ids.includes('ALL')) return true;
-    return ids.includes(filterClassId);
+    const targetCls = classes.find((c) => c.id === filterClassId);
+    return isTopicAssignedToClass(t, filterClassId, targetCls);
   };
 
   // Danh sách các lớp học hợp lệ thực tế đang được chọn
@@ -159,23 +164,24 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
     setDescription(t.description || '');
 
     const validClassIdSet = new Set(classes.map((c) => c.id));
+    const isOwnedByMe = isResourceOwnedByTeacher(t.teacherId, adminEmail);
     if (t.classIds && t.classIds.length > 0) {
-      if (t.classIds.includes('ALL')) {
+      if (t.classIds.includes('ALL') && isOwnedByMe) {
         setSelectedClassIds(['ALL']);
       } else {
         const valid = t.classIds.filter((id) => validClassIdSet.has(id));
-        setSelectedClassIds(valid.length > 0 ? valid : (classes.length > 0 ? [classes[0].id] : ['ALL']));
+        setSelectedClassIds(valid);
       }
     } else if (t.classId) {
-      if (t.classId === 'ALL') {
+      if (t.classId === 'ALL' && isOwnedByMe) {
         setSelectedClassIds(['ALL']);
       } else if (validClassIdSet.has(t.classId)) {
         setSelectedClassIds([t.classId]);
       } else {
-        setSelectedClassIds(classes.length > 0 ? [classes[0].id] : ['ALL']);
+        setSelectedClassIds([]);
       }
     } else {
-      setSelectedClassIds(['ALL']);
+      setSelectedClassIds(isOwnedByMe ? ['ALL'] : []);
     }
   };
 
@@ -186,21 +192,36 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
       return;
     }
 
-    const finalClassIds = isAllClasses
+    const mySelectedIds = isAllClasses
       ? ['ALL']
       : selectedClassObjects.map((c: Classroom) => c.id);
-    const primaryClassId = finalClassIds.includes('ALL') ? 'ALL' : (finalClassIds[0] || 'ALL');
 
     if (isAddingTopic) {
+      const primaryClassId = mySelectedIds.includes('ALL') ? 'ALL' : (mySelectedIds[0] || '');
       addTopic({
         name: name.trim(),
         description: description.trim(),
         order: topics.length + 1,
         classId: primaryClassId,
-        classIds: finalClassIds,
+        classIds: mySelectedIds,
       });
       setIsAddingTopic(false);
     } else if (editingTopicId) {
+      const existing = topics.find((t) => t.id === editingTopicId);
+      const existingIds =
+        existing?.classIds && existing.classIds.length > 0
+          ? existing.classIds
+          : existing?.classId
+          ? [existing.classId]
+          : [];
+      const isOwnedByMe = isResourceOwnedByTeacher(existing?.teacherId, adminEmail);
+      const finalClassIds = mergeTeacherTopicClassIds(
+        existingIds,
+        classes.map((c) => c.id),
+        mySelectedIds,
+        isOwnedByMe
+      );
+      const primaryClassId = finalClassIds.includes('ALL') ? 'ALL' : (finalClassIds[0] || '');
       updateTopic(editingTopicId, {
         name: name.trim(),
         description: description.trim(),
@@ -302,10 +323,10 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-[#1F1D1A] tracking-tight">
+          <h1 className="text-3xl font-bold text-[#18181B] tracking-tight">
             Chủ đề & bài tập
           </h1>
-          <p className="text-sm text-[#6B655C] mt-1">
+          <p className="text-sm text-[#52525B] mt-1">
             Tạo chủ đề, chọn lớp được giao, thêm bài tập vào từng chủ đề. Kéo thả hàng để đổi thứ tự.
           </p>
         </div>
@@ -314,7 +335,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
           {activeTab === 'problems' ? (
             <button
               onClick={() => setCreatingForTopicId('')}
-              className="px-4 py-2 rounded-lg bg-[#B4281F] hover:bg-[#8F1F18] text-white text-sm font-semibold transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               Thêm bài tập mới
             </button>
@@ -322,7 +343,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
             <>
               <button
                 onClick={() => setCreatingForTopicId(topics[0]?.id || '')}
-                className="px-4 py-2 rounded-lg border border-[#D9D2C3] bg-white hover:bg-[#F4EFE6] text-[#1F1D1A] text-sm font-medium transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-[#D4D4D8] bg-white hover:bg-[#F4F4F5] text-[#18181B] text-sm font-medium transition-colors cursor-pointer"
               >
                 Thêm bài tập mới
               </button>
@@ -330,7 +351,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
               {!isAddingTopic && !editingTopicId && (
                 <button
                   onClick={handleStartAddTopic}
-                  className="px-4 py-2 rounded-lg bg-[#B4281F] hover:bg-[#8F1F18] text-white text-sm font-semibold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-sm font-semibold transition-colors cursor-pointer"
                 >
                   Thêm chủ đề mới
                 </button>
@@ -341,13 +362,13 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
       </div>
 
       {/* Tab Switcher: Danh sách Chủ đề vs Các bài tập */}
-      <div className="flex items-center gap-6 border-b border-[#D9D2C3] pb-0 pt-1">
+      <div className="flex items-center gap-6 border-b border-[#D4D4D8] pb-0 pt-1">
         <button
           type="button"
           onClick={() => setActiveTab('topics')}
           className={`pb-2.5 text-sm font-bold transition-colors cursor-pointer ${activeTab === 'topics'
-            ? 'border-b-2 border-[#B4281F] text-[#1F1D1A]'
-            : 'border-b-2 border-transparent text-[#6B655C] hover:text-[#1F1D1A]'
+            ? 'border-b-2 border-[#D32F2F] text-[#18181B]'
+            : 'border-b-2 border-transparent text-[#52525B] hover:text-[#18181B]'
             }`}
         >
           Danh sách chủ đề ({topics.length})
@@ -357,8 +378,8 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
           type="button"
           onClick={() => setActiveTab('problems')}
           className={`pb-2.5 text-sm font-bold transition-colors cursor-pointer ${activeTab === 'problems'
-            ? 'border-b-2 border-[#B4281F] text-[#1F1D1A]'
-            : 'border-b-2 border-transparent text-[#6B655C] hover:text-[#1F1D1A]'
+            ? 'border-b-2 border-[#D32F2F] text-[#18181B]'
+            : 'border-b-2 border-transparent text-[#52525B] hover:text-[#18181B]'
             }`}
         >
           Các bài tập ({problems.length})
@@ -370,11 +391,11 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
           {/* Bộ lọc chủ đề theo lớp */}
           <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-[#6B655C]">Lọc theo lớp</span>
+              <span className="text-sm text-[#52525B]">Lọc theo lớp</span>
               <select
                 value={selectedClassFilter}
                 onChange={(e) => setSelectedClassFilter(e.target.value)}
-                className="px-3 py-1.5 bg-[#FAF7EE] border border-[#D9D2C3] rounded text-sm text-[#1F1D1A] outline-none cursor-pointer"
+                className="px-3 py-1.5 bg-[#FAFAFA] border border-[#D4D4D8] rounded text-sm text-[#18181B] outline-none cursor-pointer"
               >
                 <option value="ALL">Tất cả lớp học ({topics.length} chủ đề)</option>
                 {classes.map((cls) => {
@@ -388,21 +409,21 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
               </select>
             </div>
 
-            <div className="text-sm text-[#6B655C]">
+            <div className="text-sm text-[#52525B]">
               Đang hiển thị {displayedTopics.length} / {topics.length} chủ đề
             </div>
           </div>
 
           {/* Add / Edit Form Box for Topic */}
           {(isAddingTopic || editingTopicId) && (
-            <div className="bg-[#FFFDF8] border border-[#D9D2C3] rounded-2xl p-6 shadow-xl space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#E5E0D5]">
-                <h4 className="text-base font-bold text-[#1F1D1A]">
+            <div className="bg-[#FFFFFF] border border-[#D4D4D8] rounded-2xl p-6 shadow-xl space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E4E4E7]">
+                <h4 className="text-base font-bold text-[#18181B]">
                   {isAddingTopic ? 'Tạo chủ đề bài tập mới' : 'Chỉnh sửa chủ đề'}
                 </h4>
                 <button
                   onClick={handleCancelTopic}
-                  className="text-[#6B655C] hover:text-[#1F1D1A] cursor-pointer"
+                  className="text-[#52525B] hover:text-[#18181B] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -410,7 +431,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#1F1D1A] mb-1">
+                  <label className="block text-xs font-bold text-[#18181B] mb-1">
                     Tên chủ đề: *
                   </label>
                   <input
@@ -418,12 +439,12 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ví dụ: CĐ1 - NHẬP XUẤT VÀ ĐIỀU KIỆN"
-                    className="w-full px-3.5 py-2 bg-white border border-[#1F1D1A] rounded-lg text-sm text-[#1F1D1A] placeholder-[#9CA3AF] focus:outline-none focus:ring-1 focus:ring-[#1F1D1A]"
+                    className="w-full px-3.5 py-2 bg-white border border-[#18181B] rounded-lg text-sm text-[#18181B] placeholder-[#9CA3AF] focus:outline-none focus:ring-1 focus:ring-[#18181B]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#1F1D1A] mb-1">
+                  <label className="block text-xs font-bold text-[#18181B] mb-1">
                     Mô tả ngắn:
                   </label>
                   <input
@@ -431,15 +452,15 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Mô tả tóm tắt nội dung chủ đề..."
-                    className="w-full px-3.5 py-2 bg-white border border-[#D9D2C3] rounded-lg text-sm text-[#1F1D1A] placeholder-[#9CA3AF] focus:outline-none focus:border-[#1F1D1A]"
+                    className="w-full px-3.5 py-2 bg-white border border-[#D4D4D8] rounded-lg text-sm text-[#18181B] placeholder-[#9CA3AF] focus:outline-none focus:border-[#18181B]"
                   />
                 </div>
               </div>
 
               {/* Tích chọn lớp học */}
-              <div className="space-y-2.5 pt-3 border-t border-[#E5E0D5]">
+              <div className="space-y-2.5 pt-3 border-t border-[#E4E4E7]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="block text-xs font-bold text-[#1F1D1A]">
+                  <label className="block text-xs font-bold text-[#18181B]">
                     Giao vào các Lớp học:
                   </label>
 
@@ -448,8 +469,8 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                       type="button"
                       onClick={handleSelectAllClasses}
                       className={`px-2.5 py-1 rounded text-xs font-medium border cursor-pointer ${isAllClasses
-                        ? 'bg-[#1F1D1A] text-white border-[#1F1D1A]'
-                        : 'bg-white text-[#1F1D1A] border-[#D9D2C3]'
+                        ? 'bg-[#18181B] text-white border-[#18181B]'
+                        : 'bg-white text-[#18181B] border-[#D4D4D8]'
                         }`}
                     >
                       Tất cả các lớp
@@ -457,7 +478,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                     <button
                       type="button"
                       onClick={handleClearAllClasses}
-                      className="px-2.5 py-1 rounded text-xs font-medium text-[#6B655C] bg-white border border-[#D9D2C3] cursor-pointer"
+                      className="px-2.5 py-1 rounded text-xs font-medium text-[#52525B] bg-white border border-[#D4D4D8] cursor-pointer"
                     >
                       Bỏ chọn
                     </button>
@@ -472,13 +493,13 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                         key={cls.id}
                         onClick={() => handleToggleClass(cls.id)}
                         className={`p-3 rounded-lg border transition-all cursor-pointer flex items-center justify-between gap-2 select-none ${isSelected
-                          ? 'bg-[#FAF7EE] border-[#B4281F] text-[#1F1D1A]'
-                          : 'bg-white border-[#D9D2C3] text-[#6B655C]'
+                          ? 'bg-[#FAFAFA] border-[#D32F2F] text-[#18181B]'
+                          : 'bg-white border-[#D4D4D8] text-[#52525B]'
                           }`}
                       >
                         <span className="text-xs font-bold truncate">{cls.className}</span>
                         {isSelected && (
-                          <span className="text-[10px] font-bold text-[#B4281F]">Đã chọn</span>
+                          <span className="text-[10px] font-bold text-[#D32F2F]">Đã chọn</span>
                         )}
                       </div>
                     );
@@ -486,17 +507,17 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E5E0D5]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E4E4E7]">
                 <button
                   onClick={handleCancelTopic}
-                  className="px-4 py-2 rounded-lg text-sm font-medium text-[#1F1D1A] hover:text-[#6B655C] cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-sm font-medium text-[#18181B] hover:text-[#52525B] cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   onClick={handleSaveTopic}
                   disabled={!isAllClasses && selectedClassObjects.length === 0}
-                  className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#B4281F] hover:bg-[#8F1F18] text-white transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#D32F2F] hover:bg-[#B71C1C] text-white transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Lưu chủ đề
                 </button>
@@ -508,7 +529,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
           <div className="overflow-x-auto pt-2">
             <div className="min-w-[760px]">
               {/* Table Column Headers */}
-              <div className="border-t-2 border-[#1F1D1A] py-3 grid grid-cols-[40px_260px_160px_1fr_100px_160px] items-center gap-3 text-[13px] text-[#6B655C] font-normal">
+              <div className="border-t-2 border-[#18181B] py-3 grid grid-cols-[40px_260px_160px_1fr_100px_160px] items-center gap-3 text-[13px] text-[#52525B] font-normal">
                 <div>#</div>
                 <div>Tên chủ đề</div>
                 <div>Lớp được giao</div>
@@ -518,14 +539,14 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
               </div>
 
               {displayedTopics.length === 0 ? (
-                <div className="border-t border-[#D9D2C3] py-12 text-center text-[#6B655C]">
-                  <p className="text-base font-bold text-[#1F1D1A]">Chưa có chủ đề nào phù hợp</p>
-                  <p className="text-xs text-[#6B655C] mt-1">
+                <div className="border-t border-[#D4D4D8] py-12 text-center text-[#52525B]">
+                  <p className="text-base font-bold text-[#18181B]">Chưa có chủ đề nào phù hợp</p>
+                  <p className="text-xs text-[#52525B] mt-1">
                     Nhấp vào nút "Thêm chủ đề mới" ở trên để bắt đầu tạo chủ đề.
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-[#D9D2C3]">
+                <div className="divide-y divide-[#D4D4D8]">
                   {displayedTopics.map((t, idx) => {
                     const topicProblems = problems.filter((p) => p.topicId === t.id);
                     const isExpanded = expandedTopicId === t.id;
@@ -536,13 +557,14 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                         : t.classId
                           ? [t.classId]
                           : ['ALL'];
-                    const isAll = ids.includes('ALL');
-                    const targetClasses = classes.filter((c) => ids.includes(c.id));
+                    const isOwnedByMe = isResourceOwnedByTeacher(t.teacherId, adminEmail);
+                    const isAll = ids.includes('ALL') && isOwnedByMe;
+                    const targetClasses = classes.filter((c) => isTopicAssignedToClass(t, c.id, c));
                     const assignedLabel = isAll
                       ? 'Tất cả các lớp'
                       : targetClasses.length > 0
                         ? targetClasses.map((c) => c.className).join(', ')
-                        : 'Chưa giao lớp nào';
+                        : 'Chưa giao lớp của bạn';
 
                     return (
                       <div key={t.id}>
@@ -557,29 +579,29 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                             }`}
                         >
                           {/* # */}
-                          <div className="text-sm text-[#6B655C]">
+                          <div className="text-sm text-[#52525B]">
                             {idx + 1}
                           </div>
 
                           {/* Tên chủ đề */}
                           <div>
-                            <span className="font-bold text-[#1F1D1A] text-sm hover:text-[#B4281F]">
+                            <span className="font-bold text-[#18181B] text-sm hover:text-[#D32F2F]">
                               {t.name}
                             </span>
                           </div>
 
                           {/* Lớp được giao */}
-                          <div className="text-sm text-[#1F1D1A] truncate" title={assignedLabel}>
+                          <div className="text-sm text-[#18181B] truncate" title={assignedLabel}>
                             {assignedLabel}
                           </div>
 
                           {/* Mô tả */}
-                          <div className="text-sm text-[#6B655C] truncate">
+                          <div className="text-sm text-[#52525B] truncate">
                             {t.description || 'Chưa có mô tả'}
                           </div>
 
                           {/* Số bài */}
-                          <div className="text-sm text-[#1F1D1A]">
+                          <div className="text-sm text-[#18181B]">
                             {topicProblems.length} bài
                           </div>
 
@@ -587,13 +609,13 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                           <div className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             <button
                               onClick={() => setCreatingForTopicId(t.id)}
-                              className="text-sm font-semibold text-[#B4281F] hover:underline cursor-pointer"
+                              className="text-sm font-semibold text-[#D32F2F] hover:underline cursor-pointer"
                             >
                               + Thêm bài
                             </button>
                             <button
                               onClick={() => handleStartEditTopic(t)}
-                              className="text-sm text-[#6B655C] hover:text-[#1F1D1A] cursor-pointer ml-3"
+                              className="text-sm text-[#52525B] hover:text-[#18181B] cursor-pointer ml-3"
                             >
                               Sửa
                             </button>
@@ -606,7 +628,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                                   onConfirm: () => deleteTopic(t.id),
                                 });
                               }}
-                              className="text-sm text-[#6B655C] hover:text-[#B4281F] cursor-pointer ml-3"
+                              className="text-sm text-[#52525B] hover:text-[#D32F2F] cursor-pointer ml-3"
                             >
                               Xóa
                             </button>
@@ -615,25 +637,25 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
 
                         {/* Expanded Drill-down Problems list */}
                         {isExpanded && (
-                          <div className="bg-[#FAF7EE] border-t border-[#E5E0D5] p-4 sm:p-5 space-y-3">
-                            <div className="flex items-center justify-between pb-2 border-b border-[#D9D2C3]">
-                              <span className="font-bold text-xs uppercase text-[#1F1D1A]">
+                          <div className="bg-[#FAFAFA] border-t border-[#E4E4E7] p-4 sm:p-5 space-y-3">
+                            <div className="flex items-center justify-between pb-2 border-b border-[#D4D4D8]">
+                              <span className="font-bold text-xs uppercase text-[#18181B]">
                                 Danh sách bài tập trong chủ đề: {t.name}
                               </span>
                               <button
                                 onClick={() => setCreatingForTopicId(t.id)}
-                                className="text-xs font-semibold text-[#B4281F] hover:underline"
+                                className="text-xs font-semibold text-[#D32F2F] hover:underline"
                               >
                                 + Thêm bài tập
                               </button>
                             </div>
 
                             {topicProblems.length === 0 ? (
-                              <div className="py-4 text-center text-xs text-[#6B655C]">
+                              <div className="py-4 text-center text-xs text-[#52525B]">
                                 Chủ đề này chưa có bài tập nào. Bấm "+ Thêm bài" để nạp bài tập mới.
                               </div>
                             ) : (
-                              <div className="divide-y divide-[#E5E0D5]">
+                              <div className="divide-y divide-[#E4E4E7]">
                                 {topicProblems.map((prob) => {
                                   const testCount =
                                     prob.testCases && prob.testCases.length > 0
@@ -645,13 +667,13 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                                       className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                                     >
                                       <div className="flex items-center gap-3">
-                                        <span className="font-mono font-bold text-[#1F1D1A]">
+                                        <span className="font-mono font-bold text-[#18181B]">
                                           {prob.code}
                                         </span>
-                                        <span className="font-medium text-[#1F1D1A]">
+                                        <span className="font-medium text-[#18181B]">
                                           {prob.title}
                                         </span>
-                                        <span className="text-[#6B655C]">
+                                        <span className="text-[#52525B]">
                                           • {prob.totalPoints}đ
                                         </span>
                                       </div>
@@ -659,19 +681,19 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                                       <div className="flex items-center gap-3">
                                         <button
                                           onClick={() => setManagingTestsProblem(prob)}
-                                          className="text-xs font-semibold text-[#1F1D1A] hover:underline"
+                                          className="text-xs font-semibold text-[#18181B] hover:underline"
                                         >
                                           {testCount > 0 ? `${testCount} Tests` : 'Chưa có Test!'}
                                         </button>
                                         <button
                                           onClick={() => setConfiguringVideoProblem(prob)}
-                                          className="text-xs text-[#6B655C] hover:text-[#1F1D1A]"
+                                          className="text-xs text-[#52525B] hover:text-[#18181B]"
                                         >
                                           Video
                                         </button>
                                         <button
                                           onClick={() => setEditingProblem(prob)}
-                                          className="text-xs text-[#6B655C] hover:text-[#1F1D1A]"
+                                          className="text-xs text-[#52525B] hover:text-[#18181B]"
                                         >
                                           Sửa
                                         </button>
@@ -684,7 +706,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                                               onConfirm: () => deleteProblem(prob.id),
                                             });
                                           }}
-                                          className="text-xs text-[#6B655C] hover:text-[#B4281F]"
+                                          className="text-xs text-[#52525B] hover:text-[#D32F2F]"
                                         >
                                           Xóa
                                         </button>
@@ -717,14 +739,14 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                 value={problemSearch}
                 onChange={(e) => setProblemSearch(e.target.value)}
                 placeholder="Tìm theo mã bài, tiêu đề hoặc tác giả"
-                className="flex-1 max-w-xl px-4 py-2 bg-white border border-[#D9D2C3] rounded-lg text-sm text-[#1F1D1A] placeholder-[#9CA3AF] focus:outline-none focus:border-[#1F1D1A]"
+                className="flex-1 max-w-xl px-4 py-2 bg-white border border-[#D4D4D8] rounded-lg text-sm text-[#18181B] placeholder-[#9CA3AF] focus:outline-none focus:border-[#18181B]"
               />
 
               <div className="relative">
                 <select
                   value={problemTopicFilter}
                   onChange={(e) => setProblemTopicFilter(e.target.value)}
-                  className="appearance-none bg-white border border-[#D9D2C3] rounded-lg px-3.5 py-2 pr-8 text-sm font-medium text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A] cursor-pointer"
+                  className="appearance-none bg-white border border-[#D4D4D8] rounded-lg px-3.5 py-2 pr-8 text-sm font-medium text-[#18181B] focus:outline-none focus:border-[#18181B] cursor-pointer"
                 >
                   <option value="ALL">Tất cả chủ đề ({problems.length} bài)</option>
                   <option value="__UNASSIGNED__">
@@ -739,11 +761,11 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                     );
                   })}
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#6B655C] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[#52525B] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
 
-            <div className="text-sm text-[#6B655C] whitespace-nowrap">
+            <div className="text-sm text-[#52525B] whitespace-nowrap">
               Hiện {filteredProblems.length} / {problems.length} bài
             </div>
           </div>
@@ -752,7 +774,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
           <div className="overflow-x-auto pt-2">
             <div className="min-w-[760px]">
               {/* Header */}
-              <div className="border-t-2 border-[#1F1D1A] py-3 grid grid-cols-[40px_160px_180px_100px_160px_100px_1fr] items-center gap-3 text-xs text-[#6B655C] font-normal">
+              <div className="border-t-2 border-[#18181B] py-3 grid grid-cols-[40px_160px_180px_100px_160px_100px_1fr] items-center gap-3 text-xs text-[#52525B] font-normal">
                 <div>#</div>
                 <div>Mã bài</div>
                 <div>Chủ đề</div>
@@ -763,14 +785,14 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
               </div>
 
               {filteredProblems.length === 0 ? (
-                <div className="border-t border-[#D9D2C3] py-12 text-center text-[#6B655C]">
-                  <p className="text-base font-bold text-[#1F1D1A]">Không tìm thấy bài tập nào phù hợp</p>
-                  <p className="text-xs text-[#6B655C] mt-1">
+                <div className="border-t border-[#D4D4D8] py-12 text-center text-[#52525B]">
+                  <p className="text-base font-bold text-[#18181B]">Không tìm thấy bài tập nào phù hợp</p>
+                  <p className="text-xs text-[#52525B] mt-1">
                     Thử thay đổi bộ lọc tìm kiếm hoặc nhấp vào "Thêm bài tập mới" để tạo bài tập.
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-[#E4DDCE]">
+                <div className="divide-y divide-[#E4E4E7]">
                   {displayedProblems.map((prob, idx) => {
                     const topic = topics.find((t) => t.id === prob.topicId);
                     const targetClass = classes.find((c) => c.id === prob.classId);
@@ -800,36 +822,36 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                     return (
                       <div
                         key={prob.id}
-                        className="py-3.5 grid grid-cols-[40px_160px_180px_100px_160px_100px_1fr] items-center gap-3 text-sm hover:bg-[#FAF7EE] transition-colors"
+                        className="py-3.5 grid grid-cols-[40px_160px_180px_100px_160px_100px_1fr] items-center gap-3 text-sm hover:bg-[#FAFAFA] transition-colors"
                       >
                         {/* # */}
-                        <div className="text-sm text-[#6B655C]">
+                        <div className="text-sm text-[#52525B]">
                           {idx + 1}
                         </div>
 
                         {/* Mã bài */}
                         <div>
-                          <span className="font-bold font-mono text-[#1F1D1A] text-sm">
+                          <span className="font-bold font-mono text-[#18181B] text-sm">
                             {prob.code}
                           </span>
                         </div>
 
                         {/* Chủ đề */}
-                        <div className="text-sm text-[#1F1D1A] truncate" title={topic?.name || 'Chưa phân chủ đề'}>
+                        <div className="text-sm text-[#18181B] truncate" title={topic?.name || 'Chưa phân chủ đề'}>
                           {topic?.name || 'Chưa phân chủ đề'}
                         </div>
 
                         {/* Lớp */}
-                        <div className="text-sm text-[#1F1D1A] truncate" title={assignedClassLabel}>
+                        <div className="text-sm text-[#18181B] truncate" title={assignedClassLabel}>
                           {assignedClassLabel}
                         </div>
 
                         {/* Thông số */}
                         <div>
-                          <div className="text-sm text-[#1F1D1A] font-medium">
+                          <div className="text-sm text-[#18181B] font-medium">
                             {prob.totalPoints || 10} điểm · {prob.difficulty || 'Dễ'}
                           </div>
-                          <div className="text-xs text-[#6B655C]">
+                          <div className="text-xs text-[#52525B]">
                             {prob.timeLimit || 1} giây · {prob.memoryLimit || 1024} MB
                           </div>
                         </div>
@@ -839,7 +861,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                           <button
                             type="button"
                             onClick={() => setManagingTestsProblem(prob)}
-                            className="font-mono font-bold text-sm text-[#B4281F] hover:underline cursor-pointer"
+                            className="font-mono font-bold text-sm text-[#D32F2F] hover:underline cursor-pointer"
                           >
                             {testCount} test
                           </button>
@@ -850,14 +872,14 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                           <button
                             type="button"
                             onClick={() => setConfiguringVideoProblem(prob)}
-                            className="text-sm text-[#6B655C] hover:text-[#1F1D1A] cursor-pointer"
+                            className="text-sm text-[#52525B] hover:text-[#18181B] cursor-pointer"
                           >
                             Gắn video
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingProblem(prob)}
-                            className="text-sm text-[#6B655C] hover:text-[#1F1D1A] cursor-pointer ml-3"
+                            className="text-sm text-[#52525B] hover:text-[#18181B] cursor-pointer ml-3"
                           >
                             Sửa
                           </button>
@@ -871,7 +893,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                                 onConfirm: () => deleteProblem(prob.id),
                               });
                             }}
-                            className="text-sm text-[#6B655C] hover:text-[#B4281F] cursor-pointer ml-3"
+                            className="text-sm text-[#52525B] hover:text-[#D32F2F] cursor-pointer ml-3"
                           >
                             Xóa
                           </button>
@@ -883,7 +905,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
               )}
 
               {/* Footer */}
-              <div className="border-t border-[#D9D2C3] pt-4 mt-2 flex items-center justify-between text-xs text-[#6B655C]">
+              <div className="border-t border-[#D4D4D8] pt-4 mt-2 flex items-center justify-between text-xs text-[#52525B]">
                 <div>
                   Hiện {displayedProblems.length} trong {filteredProblems.length} bài
                 </div>
@@ -891,7 +913,7 @@ export const TopicManager: React.FC<TopicManagerProps> = ({ initialClassId }) =>
                   <button
                     type="button"
                     onClick={() => setProblemsLimit((prev) => prev + 20)}
-                    className="text-[#B4281F] font-semibold hover:underline cursor-pointer"
+                    className="text-[#D32F2F] font-semibold hover:underline cursor-pointer"
                   >
                     Xem thêm →
                   </button>

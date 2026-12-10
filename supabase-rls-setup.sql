@@ -39,6 +39,17 @@ ON CONFLICT (id) DO UPDATE
 SET email = COALESCE(public.profiles.email, EXCLUDED.email);
 
 -- 2. HÀM KIỂM TRA QUYỀN ADMIN TỐI CAO & GIÁO VIÊN (SECURITY DEFINER)
+CREATE OR REPLACE FUNCTION public.current_user_email()
+RETURNS TEXT AS $$
+BEGIN
+  RETURN LOWER(TRIM(COALESCE(
+    (SELECT p.email FROM public.profiles p WHERE p.id = auth.uid() LIMIT 1),
+    auth.jwt()->>'email',
+    ''
+  )));
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth;
+
 CREATE OR REPLACE FUNCTION public.is_super_admin()
 RETURNS BOOLEAN AS $$
 BEGIN
@@ -46,6 +57,17 @@ BEGIN
     SELECT 1 FROM public.profiles
     WHERE id = auth.uid()
       AND LOWER(TRIM(role)) IN ('admin', 'super_admin')
+  );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth;
+
+CREATE OR REPLACE FUNCTION public.is_teacher_only()
+RETURNS BOOLEAN AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid()
+      AND LOWER(TRIM(role)) IN ('teacher', 'giao_vien')
   );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth;
@@ -188,24 +210,140 @@ CREATE POLICY "profiles_update_policy" ON public.profiles
 DROP POLICY IF EXISTS "profiles_delete_policy" ON public.profiles;
 CREATE POLICY "profiles_delete_policy" ON public.profiles
   FOR DELETE USING (
-    public.is_admin()
+    public.is_super_admin()
   );
 
 -- ==============================================================================
 -- CHÍNH SÁCH BẢO MẬT (POLICIES) CHO BẢNG CLASSROOMS
 -- ==============================================================================
+ALTER TABLE public.classrooms ADD COLUMN IF NOT EXISTS teacher_id TEXT;
+CREATE INDEX IF NOT EXISTS idx_classrooms_teacher_id
+  ON public.classrooms (LOWER(TRIM(teacher_id)));
+
 DROP POLICY IF EXISTS "classrooms_select_policy" ON public.classrooms;
 CREATE POLICY "classrooms_select_policy" ON public.classrooms
   FOR SELECT USING (
-    id NOT LIKE '__system_%' OR public.is_admin()
+    (
+      id LIKE '__system_%'
+      AND (id <> '__system_admin_auth__' OR public.is_super_admin())
+    )
+    OR (
+      id NOT LIKE '__system_%'
+      AND (
+        public.is_super_admin()
+        OR (
+          public.is_teacher_only()
+          AND LOWER(TRIM(COALESCE(teacher_id, ''))) = public.current_user_email()
+        )
+        OR (NOT public.is_teacher_only())
+      )
+    )
   );
 
 DROP POLICY IF EXISTS "classrooms_modify_policy" ON public.classrooms;
-CREATE POLICY "classrooms_modify_policy" ON public.classrooms
-  FOR ALL USING (
-    public.is_admin()
+DROP POLICY IF EXISTS "classrooms_insert_policy" ON public.classrooms;
+DROP POLICY IF EXISTS "classrooms_update_policy" ON public.classrooms;
+DROP POLICY IF EXISTS "classrooms_delete_policy" ON public.classrooms;
+
+CREATE POLICY "classrooms_insert_policy" ON public.classrooms
+  FOR INSERT WITH CHECK (
+    (
+      id IN ('__system_home_banners__', '__system_exam_countdowns__', '__system_user_roles__', '__system_admin_auth__')
+      AND public.is_super_admin()
+    )
+    OR (
+      id IN ('__system_class_students__', '__system_students__', '__system_active_sessions__')
+      AND (public.is_admin() OR auth.role() = 'authenticated')
+    )
+    OR (
+      id IN ('__system_topics__', '__system_resource_owners__')
+      AND public.is_admin()
+    )
+    OR (
+      id NOT LIKE '__system_%'
+      AND (
+        public.is_super_admin()
+        OR (
+          public.is_teacher_only()
+          AND LOWER(TRIM(COALESCE(teacher_id, ''))) = public.current_user_email()
+        )
+      )
+    )
+  );
+
+CREATE POLICY "classrooms_update_policy" ON public.classrooms
+  FOR UPDATE USING (
+    (
+      id IN ('__system_home_banners__', '__system_exam_countdowns__', '__system_user_roles__', '__system_admin_auth__')
+      AND public.is_super_admin()
+    )
+    OR (
+      id IN ('__system_class_students__', '__system_students__', '__system_active_sessions__')
+      AND (public.is_admin() OR auth.role() = 'authenticated')
+    )
+    OR (
+      id IN ('__system_topics__', '__system_resource_owners__')
+      AND public.is_admin()
+    )
+    OR (
+      id NOT LIKE '__system_%'
+      AND (
+        public.is_super_admin()
+        OR (
+          public.is_teacher_only()
+          AND LOWER(TRIM(COALESCE(teacher_id, ''))) = public.current_user_email()
+        )
+      )
+    )
   ) WITH CHECK (
-    public.is_admin()
+    (
+      id IN ('__system_home_banners__', '__system_exam_countdowns__', '__system_user_roles__', '__system_admin_auth__')
+      AND public.is_super_admin()
+    )
+    OR (
+      id IN ('__system_class_students__', '__system_students__', '__system_active_sessions__')
+      AND (public.is_admin() OR auth.role() = 'authenticated')
+    )
+    OR (
+      id IN ('__system_topics__', '__system_resource_owners__')
+      AND public.is_admin()
+    )
+    OR (
+      id NOT LIKE '__system_%'
+      AND (
+        public.is_super_admin()
+        OR (
+          public.is_teacher_only()
+          AND LOWER(TRIM(COALESCE(teacher_id, ''))) = public.current_user_email()
+        )
+      )
+    )
+  );
+
+CREATE POLICY "classrooms_delete_policy" ON public.classrooms
+  FOR DELETE USING (
+    (
+      id IN ('__system_home_banners__', '__system_exam_countdowns__', '__system_user_roles__', '__system_admin_auth__')
+      AND public.is_super_admin()
+    )
+    OR (
+      id IN ('__system_class_students__', '__system_students__', '__system_active_sessions__')
+      AND public.is_admin()
+    )
+    OR (
+      id IN ('__system_topics__', '__system_resource_owners__')
+      AND public.is_admin()
+    )
+    OR (
+      id NOT LIKE '__system_%'
+      AND (
+        public.is_super_admin()
+        OR (
+          public.is_teacher_only()
+          AND LOWER(TRIM(COALESCE(teacher_id, ''))) = public.current_user_email()
+        )
+      )
+    )
   );
 
 -- ==============================================================================

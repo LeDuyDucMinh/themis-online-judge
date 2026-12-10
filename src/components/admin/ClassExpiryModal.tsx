@@ -95,25 +95,25 @@ export const ClassExpiryModal: React.FC<ClassExpiryModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[500px] rounded-[12px] bg-[#FFFDF8] border border-[#D9D2C3] shadow-2xl overflow-hidden text-[#1F1D1A]"
+        className="w-full max-w-[500px] rounded-[12px] bg-[#FFFFFF] border border-[#D4D4D8] shadow-2xl overflow-hidden text-[#18181B]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 bg-[#F4F0E8] border-b border-[#D9D2C3] flex items-start justify-between gap-4">
+        <div className="px-6 py-4 bg-[#FFFFFF] border-b border-[#D4D4D8] flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h3 className="text-[18px] font-bold text-[#1F1D1A] leading-snug">
+            <h3 className="text-[18px] font-bold text-[#18181B] leading-snug">
               Điều chỉnh thời hạn trong lớp
             </h3>
-            <p className="text-[13px] text-[#6B655C] mt-0.5 truncate">
-              <b className="text-[#1F1D1A]">{studentName}</b>
+            <p className="text-[13px] text-[#52525B] mt-0.5 truncate">
+              <b className="text-[#18181B]">{studentName}</b>
               {studentEmail ? ` (${studentEmail})` : ''} · Lớp{' '}
-              <b className="text-[#B4281F]">{className}</b>
+              <b className="text-[#D32F2F]">{className}</b>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-[6px] text-[#6B655C] hover:text-[#1F1D1A] hover:bg-black/5 cursor-pointer shrink-0"
+            className="p-1.5 rounded-[6px] text-[#52525B] hover:text-[#18181B] hover:bg-black/5 cursor-pointer shrink-0"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
@@ -122,9 +122,9 @@ export const ClassExpiryModal: React.FC<ClassExpiryModalProps> = ({
 
         <div className="p-6 space-y-5">
           {/* Trạng thái hiện tại */}
-          <div className="px-4 py-3 rounded-[8px] bg-[#F4F0E8]/70 border border-[#D9D2C3] flex items-center justify-between gap-3 text-[13.5px]">
-            <span className="text-[#6B655C] inline-flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-[#6B655C]" />
+          <div className="px-4 py-3 rounded-[8px] bg-[#FFFFFF]/70 border border-[#D4D4D8] flex items-center justify-between gap-3 text-[13.5px]">
+            <span className="text-[#52525B] inline-flex items-center gap-1.5">
+              <Clock className="w-4 h-4 text-[#52525B]" />
               <span>Thời hạn hiện tại:</span>
             </span>
             {currentExpiresAt ? (
@@ -132,24 +132,24 @@ export const ClassExpiryModal: React.FC<ClassExpiryModalProps> = ({
                 className={`font-semibold ${
                   currentRemaining !== null && currentRemaining <= EXPIRY_WARNING_DAYS
                     ? 'text-[#B45309]'
-                    : 'text-[#1F1D1A]'
+                    : 'text-[#18181B]'
                 }`}
               >
                 {formatExpiryDateVN(currentExpiresAt)}{' '}
                 {currentRemaining !== null && currentRemaining >= 0 && (
-                  <span className="font-normal text-[#6B655C]">
+                  <span className="font-normal text-[#52525B]">
                     ({currentRemaining === 0 ? 'hết hôm nay' : `còn ${currentRemaining} ngày`})
                   </span>
                 )}
               </span>
             ) : (
-              <span className="font-semibold text-[#2F6B3F]">Không giới hạn</span>
+              <span className="font-semibold text-[#1B8A4B]">Không giới hạn</span>
             )}
           </div>
 
           {/* 1. Gia hạn nhanh theo tháng */}
           <div>
-            <label className="block text-[13px] font-semibold text-[#1F1D1A] mb-2">
+            <label className="block text-[13px] font-semibold text-[#18181B] mb-2">
               Gia hạn nhanh theo tháng
             </label>
             <div className="flex flex-wrap gap-2">
@@ -158,7 +158,7 @@ export const ClassExpiryModal: React.FC<ClassExpiryModalProps> = ({
                   key={m}
                   type="button"
                   onClick={() => handleApplyMonths(m)}
-                  className="px-3.5 py-1.5 rounded-[7px] border border-[#D9D2C3] bg-[#FFFDF8] hover:border-[#1F1D1A] hover:bg-[#F4F0E8] text-[13.5px] font-semibold text-[#1F1D1A] transition-colors cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-[7px] border border-[#D4D4D8] bg-[#FFFFFF] hover:border-[#18181B] hover:bg-[#FFFFFF] text-[13.5px] font-semibold text-[#18181B] transition-colors cursor-pointer"
                 >
                   +{m} tháng
                 </button>
@@ -184,7 +184,7 @@ export const ClassExpiryModal: React.FC<ClassExpiryModalProps> = ({
                   }
                 }}
                 placeholder="Số tháng tùy chỉnh (VD: 4, 9, 18...)"
-                className="flex-1 px-3 py-2 rounded-[7px] border border-[#D9D2C3] bg-white text-[13.5px] text-[#1F1D1A] placeholder-[#8C857B] focus:outline-none focus:border-[#1F1D1A]"
+                className="flex-1 px-3 py-2 rounded-[7px] border border-[#D4D4D8] bg-white text-[13.5px] text-[#18181B] placeholder-[#71717A] focus:outline-none focus:border-[#18181B]"
               />
               <button
                 type="button"
@@ -196,23 +196,23 @@ export const ClassExpiryModal: React.FC<ClassExpiryModalProps> = ({
                     setCustomMonths('');
                   }
                 }}
-                className="px-3.5 py-2 rounded-[7px] bg-[#1F1D1A] hover:bg-[#33302B] disabled:opacity-40 text-white text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="px-3.5 py-2 rounded-[7px] bg-[#18181B] hover:bg-[#33302B] disabled:opacity-40 text-white text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 + Cộng tháng
               </button>
             </div>
-            <p className="text-[12px] text-[#6B655C] mt-1.5">
+            <p className="text-[12px] text-[#52525B] mt-1.5">
               Nếu học sinh đang còn hạn, hệ thống tự cộng tiếp từ ngày hết hạn hiện tại để không mất ngày dư.
             </p>
           </div>
 
           {/* 2. Chọn ngày hết hạn cụ thể hoặc Đặt không giới hạn */}
-          <div className="pt-1 border-t border-[#E4DDCE]">
+          <div className="pt-1 border-t border-[#E4E4E7]">
             <label
               htmlFor="expiry-date-picker"
-              className="block text-[13px] font-semibold text-[#1F1D1A] mb-2 inline-flex items-center gap-1.5"
+              className="block text-[13px] font-semibold text-[#18181B] mb-2 inline-flex items-center gap-1.5"
             >
-              <Calendar className="w-3.5 h-3.5 text-[#6B655C]" />
+              <Calendar className="w-3.5 h-3.5 text-[#52525B]" />
               <span>Hoặc chọn ngày hết hạn cụ thể</span>
             </label>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -221,15 +221,15 @@ export const ClassExpiryModal: React.FC<ClassExpiryModalProps> = ({
                 type="date"
                 value={dateInput}
                 onChange={(e) => handleDateChange(e.target.value)}
-                className="flex-1 min-w-[180px] px-3 py-2 rounded-[7px] border border-[#D9D2C3] bg-white text-[14px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                className="flex-1 min-w-[180px] px-3 py-2 rounded-[7px] border border-[#D4D4D8] bg-white text-[14px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
               />
               <button
                 type="button"
                 onClick={handleSetUnlimited}
                 className={`px-3.5 py-2 rounded-[7px] border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                   draftExpiresAt === null
-                    ? 'bg-[#2F6B3F] text-white border-[#2F6B3F]'
-                    : 'bg-[#FFFDF8] text-[#1F1D1A] border-[#D9D2C3] hover:border-[#1F1D1A]'
+                    ? 'bg-[#1B8A4B] text-white border-[#1B8A4B]'
+                    : 'bg-[#FFFFFF] text-[#18181B] border-[#D4D4D8] hover:border-[#18181B]'
                 }`}
               >
                 <InfinityIcon className="w-3.5 h-3.5" />
@@ -275,12 +275,12 @@ export const ClassExpiryModal: React.FC<ClassExpiryModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 bg-[#F4F0E8] border-t border-[#D9D2C3] flex items-center justify-end gap-3">
+        <div className="px-6 py-3.5 bg-[#FFFFFF] border-t border-[#D4D4D8] flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="px-4 py-2 rounded-[8px] border border-[#D9D2C3] bg-[#FFFDF8] hover:bg-[#E9E2D3] text-[14px] font-medium text-[#1F1D1A] transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-[8px] border border-[#D4D4D8] bg-[#FFFFFF] hover:bg-[#F4F4F5] text-[14px] font-medium text-[#18181B] transition-colors cursor-pointer"
           >
             Hủy
           </button>
@@ -288,7 +288,7 @@ export const ClassExpiryModal: React.FC<ClassExpiryModalProps> = ({
             type="button"
             onClick={handleConfirmSave}
             disabled={isSaving}
-            className="px-5 py-2 rounded-[8px] bg-[#B4281F] hover:bg-[#8F1F18] disabled:opacity-50 text-white text-[14px] font-semibold transition-colors cursor-pointer"
+            className="px-5 py-2 rounded-[8px] bg-[#D32F2F] hover:bg-[#B71C1C] disabled:opacity-50 text-white text-[14px] font-semibold transition-colors cursor-pointer"
           >
             {isSaving ? 'Đang lưu...' : 'Lưu thời hạn'}
           </button>

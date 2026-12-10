@@ -97,40 +97,40 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({ isOpen, on
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-xl bg-white border border-[#D9D2C3] rounded-2xl shadow-2xl overflow-hidden text-[#1F1D1A]"
+        className="relative w-full max-w-xl bg-white border border-[#D4D4D8] rounded-2xl shadow-2xl overflow-hidden text-[#18181B]"
       >
         {/* Header */}
         <div className="px-6 pt-6 pb-4">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-xl font-bold text-[#1F1D1A] tracking-tight">
+                <h3 className="text-xl font-bold text-[#18181B] tracking-tight">
                   Cấu hình máy chủ chấm bài
                 </h3>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded text-[#6B655C] border border-[#D9D2C3] bg-[#FAF7EE]">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded text-[#52525B] border border-[#D4D4D8] bg-[#FAFAFA]">
                   Judge0
                 </span>
               </div>
-              <p className="text-xs text-[#6B655C] mt-1">
+              <p className="text-xs text-[#52525B] mt-1">
                 Kết nối hệ thống chấm tự động với máy chủ riêng của FAMINH.
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="text-[#6B655C] hover:text-[#1F1D1A] transition-colors cursor-pointer p-1"
+              className="text-[#52525B] hover:text-[#18181B] transition-colors cursor-pointer p-1"
               title="Đóng"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
-          <div className="border-b border-[#D9D2C3] mt-4" />
+          <div className="border-b border-[#D4D4D8] mt-4" />
         </div>
 
         {/* Body */}
         <div className="px-6 py-2 space-y-5">
           {/* Trạng thái kết nối hiện tại */}
-          <div className="p-4 rounded-xl border border-[#D9D2C3] bg-white flex items-center justify-between gap-4">
+          <div className="p-4 rounded-xl border border-[#D4D4D8] bg-white flex items-center justify-between gap-4">
             <div className="flex items-start gap-2.5">
               <span
                 className={`w-3 h-3 rounded-xs shrink-0 mt-0.5 ${
@@ -138,27 +138,27 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({ isOpen, on
                     ? 'bg-amber-500 animate-pulse'
                     : testStatus.success
                     ? 'bg-[#2E7D32]'
-                    : 'bg-[#B4281F]'
+                    : 'bg-[#D32F2F]'
                 }`}
               />
               <div>
-                <div className="text-sm font-bold text-[#1F1D1A] flex items-center gap-1.5">
+                <div className="text-sm font-bold text-[#18181B] flex items-center gap-1.5">
                   {isTesting ? (
                     <span>Đang kiểm tra kết nối...</span>
                   ) : testStatus.success ? (
                     <>
                       <span>Hoạt động tốt</span>
                       {testStatus.version && (
-                        <span className="text-xs font-mono font-normal text-[#6B655C]">
+                        <span className="text-xs font-mono font-normal text-[#52525B]">
                           v{testStatus.version}
                         </span>
                       )}
                     </>
                   ) : (
-                    <span className="text-[#B4281F]">Mất kết nối</span>
+                    <span className="text-[#D32F2F]">Mất kết nối</span>
                   )}
                 </div>
-                <div className="text-xs text-[#6B655C] mt-0.5">
+                <div className="text-xs text-[#52525B] mt-0.5">
                   {isTesting
                     ? 'Đang gửi gói tin ping đến VPS...'
                     : testStatus.success
@@ -174,7 +174,7 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({ isOpen, on
               type="button"
               onClick={() => handleTestConnection()}
               disabled={isTesting}
-              className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-[#1F1D1A] text-[#1F1D1A] bg-white hover:bg-[#FAF7EE] transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+              className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-[#18181B] text-[#18181B] bg-white hover:bg-[#FAFAFA] transition-colors disabled:opacity-50 cursor-pointer shrink-0"
             >
               {isTesting ? 'Đang kiểm tra...' : 'Kiểm tra lại'}
             </button>
@@ -182,7 +182,7 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({ isOpen, on
 
           {/* Ô nhập URL Server */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[#1F1D1A]">
+            <label className="block text-xs font-bold text-[#18181B]">
               Địa chỉ IP hoặc URL của máy chủ
             </label>
             <input
@@ -190,10 +190,10 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({ isOpen, on
               value={serverUrl}
               onChange={(e) => setLocalServerUrl(e.target.value)}
               placeholder={DEFAULT_JUDGE0_URL}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-[#D9D2C3] bg-white focus:outline-none focus:border-[#1F1D1A] text-sm text-[#1F1D1A] font-mono transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-[#D4D4D8] bg-white focus:outline-none focus:border-[#18181B] text-sm text-[#18181B] font-mono transition-colors"
             />
             <div className="space-y-0.5 pt-0.5">
-              <p className="text-xs text-[#6B655C]">
+              <p className="text-xs text-[#52525B]">
                 Mặc định: <span className="font-mono">{DEFAULT_JUDGE0_URL}</span> (VPS riêng của FAMINH).
               </p>
               <p className="text-xs text-[#2E7D32]">
@@ -202,14 +202,14 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({ isOpen, on
             </div>
           </div>
 
-          <div className="border-b border-[#D9D2C3]" />
+          <div className="border-b border-[#D4D4D8]" />
 
           {/* Card ưu điểm hệ thống */}
           <div className="space-y-2">
-            <h4 className="text-sm font-bold text-[#1F1D1A]">
+            <h4 className="text-sm font-bold text-[#18181B]">
               Vì sao nên dùng máy chủ VPS riêng
             </h4>
-            <ul className="space-y-1.5 text-xs text-[#1F1D1A]">
+            <ul className="space-y-1.5 text-xs text-[#18181B]">
               <li>
                 • <strong className="font-bold">Chấm nhanh:</strong> thời gian chấm chỉ 0.005s – 0.020s mỗi test.
               </li>
@@ -224,11 +224,11 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({ isOpen, on
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 mt-4 border-t border-[#D9D2C3]">
+        <div className="flex items-center justify-between px-6 py-4 mt-4 border-t border-[#D4D4D8]">
           <button
             type="button"
             onClick={handleResetDefault}
-            className="text-xs text-[#6B655C] hover:text-[#1F1D1A] underline cursor-pointer"
+            className="text-xs text-[#52525B] hover:text-[#18181B] underline cursor-pointer"
           >
             Khôi phục mặc định
           </button>
@@ -237,14 +237,14 @@ export const ServerConfigModal: React.FC<ServerConfigModalProps> = ({ isOpen, on
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 text-xs font-semibold text-[#1F1D1A] hover:underline cursor-pointer"
+              className="px-3 py-1.5 text-xs font-semibold text-[#18181B] hover:underline cursor-pointer"
             >
               Đóng
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="px-4 py-2 text-xs font-bold rounded-lg bg-[#B4281F] hover:bg-[#8F1F18] text-white transition-colors cursor-pointer shadow-xs"
+              className="px-4 py-2 text-xs font-bold rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] text-white transition-colors cursor-pointer shadow-xs"
             >
               Lưu cấu hình
             </button>

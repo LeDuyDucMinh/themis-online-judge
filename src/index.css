@@ -32,6 +32,11 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   h1,
   h2,
   h3 {
@@ -793,12 +798,11 @@ html[data-theme="light"] .bg-amber-50:not(aside *) strong {
 }
 
 /* ====================================================
-   FAMINH JUDGE — STUDENT REDESIGN STYLES (WARM EDITORIAL)
-   Khớp 100% với file HTML mẫu
+   FAMINH JUDGE — STUDENT STYLES (ĐỎ · TRẮNG · ĐEN THAN)
    ==================================================== */
 .fj-student-root {
-  background-color: #F4F0E8 !important;
-  color: #1F1D1A !important;
+  background-color: #F5F5F7 !important;
+  color: #18181B !important;
   font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif !important;
   min-height: 100vh;
 }
@@ -809,7 +813,7 @@ html[data-theme="light"] .bg-amber-50:not(aside *) strong {
 }
 
 .fj-student-root a:hover {
-  color: #B4281F;
+  color: #D32F2F;
 }
 
 .fj-student-root h1,
@@ -839,7 +843,7 @@ html[data-theme="light"] .bg-amber-50:not(aside *) strong {
   height: 64px;
   display: flex;
   align-items: center;
-  color: #6B655C;
+  color: #52525B;
   font-weight: 500;
   text-decoration: none;
   background: none;
@@ -852,18 +856,54 @@ html[data-theme="light"] .bg-amber-50:not(aside *) strong {
 
 .fj-nv a:hover,
 .fj-nv button.nav-link:hover {
-  color: #B4281F;
+  color: #D32F2F;
 }
 
 .fj-nv a.on,
 .fj-nv button.nav-link.on {
-  color: #1F1D1A;
-  box-shadow: inset 0 -2px 0 #B4281F;
+  color: #18181B;
+  box-shadow: inset 0 -2px 0 #D32F2F;
   font-weight: 600;
 }
 
+/* Thanh điều hướng Học sinh khối Đen than (#18181B) + Điểm nhấn Đỏ FAMINH (#D32F2F) */
+.fj-navbar-dark,
+html.light .fj-navbar-dark {
+  background-color: #18181B !important;
+  border-bottom: 3px solid #D32F2F !important;
+  color: #FFFFFF !important;
+}
+
+.fj-navbar-dark .fj-nv a,
+.fj-navbar-dark .fj-nv button.nav-link,
+html.light .fj-navbar-dark .fj-nv a,
+html.light .fj-navbar-dark .fj-nv button.nav-link {
+  color: #D4D4D8 !important;
+  font-weight: 500;
+  transition: color 160ms ease, background-color 180ms ease, box-shadow 180ms ease, padding 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fj-navbar-dark .fj-nv a:hover,
+.fj-navbar-dark .fj-nv button.nav-link:hover,
+html.light .fj-navbar-dark .fj-nv a:hover,
+html.light .fj-navbar-dark .fj-nv button.nav-link:hover {
+  color: #FFFFFF !important;
+}
+
+.fj-navbar-dark .fj-nv a.on,
+.fj-navbar-dark .fj-nv button.nav-link.on,
+html.light .fj-navbar-dark .fj-nv a.on,
+html.light .fj-navbar-dark .fj-nv button.nav-link.on {
+  color: #FFFFFF !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  padding-left: 12px;
+  padding-right: 12px;
+  box-shadow: inset 0 -3px 0 #D32F2F !important;
+  font-weight: 700;
+}
+
 .fj-m {
-  color: #6B655C;
+  color: #52525B;
 }
 
 .fj-mono {
@@ -871,65 +911,90 @@ html[data-theme="light"] .bg-amber-50:not(aside *) strong {
 }
 
 .fj-r {
-  border-top: 1px solid #D9D2C3;
+  border-top: 1px solid #D4D4D8;
   padding: 16px 0;
 }
 
 .fj-bar {
-  height: 6px;
-  background: #E4DDCE;
-  border-radius: 3px;
+  height: 4px;
+  background: var(--fj-track);
+  border-radius: 999px;
   overflow: hidden;
 }
 
 .fj-bar i {
   display: block;
-  height: 6px;
-  background: #B4281F;
-  border-radius: 3px;
-  transition: width 0.3s ease;
+  height: 4px;
+  background: var(--fj-accent);
+  border-radius: 999px;
+  transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+}
+
+.fj-bar-fill {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--fj-accent);
+  transform-origin: left center;
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.fj-bar-fill--success {
+  background: var(--fj-success);
 }
 
 .fj-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  background: #B4281F;
-  color: #ffffff !important;
-  padding: 11px 20px;
+  gap: var(--space-xs);
+  background: var(--fj-accent);
+  color: var(--fj-accent-ink) !important;
+  padding: 10px 18px;
   border-radius: 8px;
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   border: none;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
   font-family: 'Be Vietnam Pro', sans-serif;
 }
 
 .fj-btn:hover {
-  background: #8F1F18;
-  color: #ffffff !important;
+  background: var(--fj-accent-hover);
+  color: var(--fj-accent-ink) !important;
+}
+
+.fj-btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.fj-btn:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
 }
 
 .fj-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
 }
 
 .fj-f {
   font: inherit;
   padding: 10px 12px;
-  border: 1px solid #D9D2C3;
+  border: 1px solid #D4D4D8;
   border-radius: 8px;
-  background: #FFFDF8;
-  color: #1F1D1A;
+  background: #FFFFFF;
+  color: #18181B;
   outline: none;
   transition: border-color 0.15s ease;
 }
 
 .fj-f:focus {
-  border-color: #B4281F;
+  border-color: #D32F2F;
 }
 
 .fj-t {
@@ -944,7 +1009,7 @@ html[data-theme="light"] .bg-amber-50:not(aside *) strong {
 }
 
 .fj-t:hover b {
-  color: #B4281F;
+  color: #D32F2F;
 }
 
 .fj-lb {
@@ -964,29 +1029,29 @@ html[data-theme="light"] .bg-amber-50:not(aside *) strong {
 
 /* ====================================================
    TEST CASE MANAGER MODAL — WARM EDITORIAL PROTECTION
-   Giữ nguyên bảng màu giấy ấm & viền #D9D2C3 trong Light Mode
+   Giữ nguyên bảng màu giấy ấm & viền #D4D4D8 trong Light Mode
    ==================================================== */
 html.light .tc-editorial-modal input:not([type="checkbox"]):not([type="radio"]),
 html.light .tc-editorial-modal textarea {
   background-color: #ffffff !important;
-  color: #1F1D1A !important;
-  border-color: #D9D2C3 !important;
+  color: #18181B !important;
+  border-color: #D4D4D8 !important;
 }
 
 html.light .tc-editorial-modal input:not([type="checkbox"]):not([type="radio"]):focus,
 html.light .tc-editorial-modal textarea:focus {
-  border-color: #1F1D1A !important;
+  border-color: #18181B !important;
 }
 
 html.light .tc-editorial-modal input.tc-inline-name {
   background-color: transparent !important;
   border-color: transparent !important;
-  color: #1F1D1A !important;
+  color: #18181B !important;
 }
 
 html.light .tc-editorial-modal button.tc-preset-active {
-  background-color: #1F1D1A !important;
-  border-color: #1F1D1A !important;
+  background-color: #18181B !important;
+  border-color: #18181B !important;
   color: #ffffff !important;
 }
 
@@ -994,21 +1059,21 @@ html.light .tc-editorial-modal button.tc-btn-primary,
 html.light .tc-editorial-modal label.tc-btn-primary,
 html.light .tc-editorial-modal button.tc-btn-primary *,
 html.light .tc-editorial-modal label.tc-btn-primary *,
-html.light label[class*="bg-[#B4281F]"],
-html.light label[class*="bg-[#B4281F]"] *,
-html.light button[class*="bg-[#B4281F]"],
-html.light button[class*="bg-[#B4281F]"] * {
+html.light label[class*="bg-[#D32F2F]"],
+html.light label[class*="bg-[#D32F2F]"] *:not(.fj-badge-inv),
+html.light button[class*="bg-[#D32F2F]"],
+html.light button[class*="bg-[#D32F2F]"] *:not(.fj-badge-inv) {
   color: #ffffff !important;
 }
 
 html.light .tc-editorial-modal button.tc-btn-primary,
 html.light .tc-editorial-modal label.tc-btn-primary {
-  background-color: #B4281F !important;
+  background-color: #D32F2F !important;
 }
 
 html.light .tc-editorial-modal button.tc-btn-primary:hover,
 html.light .tc-editorial-modal label.tc-btn-primary:hover {
-  background-color: #962018 !important;
+  background-color: #B71C1C !important;
 }
 
 /* ====================================================
@@ -1018,24 +1083,24 @@ html.light .banner-editorial-page input:not([type="checkbox"]):not([type="radio"
 html.light .banner-editorial-page select,
 html.light .banner-editorial-page textarea {
   background-color: #ffffff !important;
-  color: #1F1D1A !important;
-  border-color: #D9D2C3 !important;
+  color: #18181B !important;
+  border-color: #D4D4D8 !important;
 }
 
 html.light .banner-editorial-page input:not([type="checkbox"]):not([type="radio"]):focus,
 html.light .banner-editorial-page select:focus,
 html.light .banner-editorial-page textarea:focus {
-  border-color: #1F1D1A !important;
+  border-color: #18181B !important;
 }
 
 html.light .banner-editorial-page button.banner-pill-active {
-  background-color: #1F1D1A !important;
-  border-color: #1F1D1A !important;
+  background-color: #18181B !important;
+  border-color: #18181B !important;
   color: #ffffff !important;
 }
 
 html.light .banner-editorial-page label.banner-btn-outline {
-  color: #1F1D1A !important;
+  color: #18181B !important;
 }
 
 .banner-editorial-page h1,
@@ -1044,24 +1109,51 @@ html.light .banner-editorial-page label.banner-btn-outline {
   font-family: 'Be Vietnam Pro', sans-serif;
 }
 
-/* Bảo vệ bảng màu giấy ấm GV v2 (#F4F0E8 / #EFE9DC / #D9D2C3) trong chế độ Giao diện Sáng */
+/* Bảng màu Đỏ · Trắng · Đen than cho GV v2 trong chế độ Sáng */
 html.light .gv2-shell,
 html.light .gv2-shell main {
-  background-color: #F4F0E8 !important;
-  color: #1F1D1A !important;
+  background-color: #F5F5F7 !important;
+  color: #18181B !important;
 }
 
 html.light .gv2-shell aside {
-  background-color: #EFE9DC !important;
-  border-color: #D9D2C3 !important;
-  color: #1F1D1A !important;
+  background-color: #18181B !important;
+  border-color: #27272A !important;
+  color: #F4F4F5 !important;
+}
+
+html.light .gv2-shell aside .gv2-sidebar-brand {
+  color: #FFFFFF !important;
+}
+
+html.light .gv2-shell aside .gv2-sidebar-muted {
+  color: #A1A1AA !important;
+}
+
+html.light .gv2-shell aside .gv2-nav-btn {
+  color: #D4D4D8 !important;
+}
+
+html.light .gv2-shell aside .gv2-nav-btn:hover {
+  background-color: #27272A !important;
+  color: #FFFFFF !important;
+}
+
+html.light .gv2-shell aside .gv2-nav-btn-active {
+  background-color: #D32F2F !important;
+  color: #FFFFFF !important;
+}
+
+html.light .gv2-shell aside .fj-badge-inv {
+  background-color: #FFFFFF !important;
+  color: #D32F2F !important;
 }
 
 html.light .gv2-shell header {
-  background-color: #F4F0E8 !important;
-  border-color: #D9D2C3 !important;
+  background-color: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
   box-shadow: none !important;
-  color: #6B655C !important;
+  color: #52525B !important;
 }
 
 /* Bảo vệ màu nút chữ trắng & nền đen của thẻ đếm ngược trong Light Mode */
@@ -1069,4 +1161,832 @@ html.light .exam-countdown-card h3,
 html.light .exam-countdown-card h4 {
   color: inherit !important;
 }
+
+/* ====================================================
+   FAMINH JUDGE — UNIFIED DESIGN TOKENS (BỘ ĐỀ & GÓI TỰ HỌC)
+   ==================================================== */
+.fj-b2 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 1.5px solid var(--fj-ink);
+  border-radius: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--fj-ink);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+  font-family: 'Be Vietnam Pro', sans-serif;
+}
+
+.fj-b2:hover {
+  background: var(--fj-subtle);
+  color: var(--fj-ink);
+}
+
+.fj-b2:active {
+  transform: translateY(1px);
+}
+
+.fj-b2:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+}
+
+.fj-b2:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.fj-sec {
+  border-top: 2px solid var(--fj-ink);
+  padding-top: 20px;
+}
+
+.fj-hr {
+  border: none;
+  border-top: 2px solid var(--fj-ink);
+  margin: 28px 0 32px;
+}
+
+.fj-hl {
+  background: var(--fj-highlight);
+  border-radius: 6px;
+}
+
+.fj-u {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fj-k {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.fj-kg { background: #1B8A4B; }
+.fj-ka { background: #E07B00; }
+.fj-kr { background: #D32F2F; }
+
+.fj-ok { color: #1B8A4B; font-weight: 600; }
+.fj-bad { color: #D32F2F; font-weight: 600; }
+
+.fj-sq {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #18181B;
+  margin-right: 4px;
+  vertical-align: middle;
+  box-sizing: border-box;
+  border-radius: 2px;
+}
+
+.fj-sq.d { background: #18181B; }
+.fj-sq.c { border-color: #D32F2F; border-width: 3px; }
+
+.fj-tq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 3px;
+  margin-right: 4px;
+  margin-bottom: 4px;
+  color: #ffffff;
+  font: 500 12px/28px 'JetBrains Mono', monospace;
+}
+
+/* Bảo vệ màu nền giấy ấm cho trang Học sinh trong Light Mode */
+html.light .fj-student-root,
+html.light .fj-student-root main {
+  background-color: #FFFFFF !important;
+  color: #18181B !important;
+}
+
+html.light .fj-student-root input:not([type="checkbox"]):not([type="radio"]),
+html.light .fj-student-root select,
+html.light .fj-student-root textarea {
+  background-color: #FFFFFF !important;
+  color: #18181B !important;
+  border-color: #D4D4D8 !important;
+}
+
+html.light .fj-student-root pre.fj-dark-code,
+html.light .gv2-shell pre.fj-dark-code {
+  background-color: #1F1F23 !important;
+  color: #F4F4F5 !important;
+  border-color: #27272A !important;
+}
+
+/* ====================================================
+   FAMINH JUDGE — EDITORIAL PAPER SYSTEM (CARDLESS, HAIRLINE RULES)
+   Phẳng trực tiếp trên nền giấy ấm #FFFFFF, phân lớp bằng đường kẻ 2px & 1px
+   ==================================================== */
+.fj-card {
+  background: transparent;
+  border: none;
+  border-top: 2px solid var(--fj-ink);
+  border-radius: 0;
+}
+
+.fj-card-subtle {
+  background: var(--fj-subtle);
+  border: none;
+  border-radius: 6px;
+}
+
+.fj-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.fj-pill-neutral {
+  background: transparent;
+  color: var(--fj-muted);
+  font-weight: 500;
+}
+
+.fj-pill-red {
+  background: transparent;
+  color: var(--fj-accent);
+}
+
+.fj-pill-green {
+  background: transparent;
+  color: var(--fj-success);
+}
+
+.fj-pill-amber {
+  background: transparent;
+  color: var(--fj-amber);
+}
+
+.fj-table-head {
+  background: transparent;
+  border-bottom: 1.5px solid var(--fj-ink);
+  color: var(--fj-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.fj-row-hover:hover {
+  background: oklch(91.8% 0.015 82 / 0.52);
+}
+
+html.light .fj-card {
+  background-color: transparent !important;
+  border-top-color: var(--fj-ink) !important;
+}
+
+html.light .fj-card-subtle {
+  background-color: var(--fj-subtle) !important;
+  border-color: transparent !important;
+}
+
+html.light .fj-pill-red {
+  background-color: transparent !important;
+  color: var(--fj-accent) !important;
+}
+
+html.light .fj-pill-green {
+  background-color: transparent !important;
+  color: var(--fj-success) !important;
+}
+
+html.light .fj-pill-amber {
+  background-color: transparent !important;
+  color: var(--fj-amber) !important;
+}
+
+html.light .fj-pill-neutral {
+  background-color: transparent !important;
+  color: var(--fj-muted) !important;
+}
+
+/* ====================================================
+   FAMINH JUDGE — EDITORIAL TOKEN UTILITIES & STATES (HALLMARK POLISH)
+   ==================================================== */
+.fj-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.fj-text-ink {
+  color: var(--fj-ink);
+}
+
+.fj-text-muted {
+  color: var(--fj-muted);
+}
+
+.fj-text-accent {
+  color: var(--fj-accent);
+}
+
+.fj-text-success {
+  color: var(--fj-success);
+}
+
+.fj-text-amber {
+  color: var(--fj-amber);
+}
+
+.fj-divider-v {
+  width: 1px;
+  height: 20px;
+  background: var(--fj-track);
+  flex-shrink: 0;
+}
+
+.fj-divider-t {
+  border-top: 1px solid var(--fj-rule-soft);
+}
+
+.fj-card-interactive {
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.fj-card-interactive:hover {
+  background: oklch(91.8% 0.015 82 / 0.5);
+}
+
+.fj-card-interactive:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+}
+
+.fj-card-dashed {
+  border: 1px dashed var(--fj-rule);
+  border-radius: 8px;
+}
+
+.fj-banner {
+  background: var(--fj-ink);
+  color: var(--fj-banner-ink);
+}
+
+.fj-banner--clickable {
+  cursor: pointer;
+}
+
+.fj-banner--clickable:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+}
+
+.fj-student-root .fj-banner h2,
+html.light .fj-student-root .fj-banner h2 {
+  color: var(--fj-banner-ink) !important;
+  text-wrap: balance;
+}
+
+.fj-banner-sub {
+  color: var(--fj-banner-muted);
+}
+
+.fj-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  border-radius: 8px;
+  background: var(--fj-card);
+  color: var(--fj-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.fj-banner--clickable:hover .fj-banner-cta {
+  background: var(--fj-paper);
+}
+
+.fj-banner-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: var(--fj-banner-dot);
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.fj-banner-dot--active {
+  background: var(--fj-banner-ink);
+  transform: scale(1.25);
+}
+
+.fj-banner-dot:focus-visible {
+  outline: 2px solid var(--fj-banner-ink);
+  outline-offset: 2px;
+}
+
+.fj-banner-ctrl {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: var(--fj-banner-ctrl-bg);
+  color: var(--fj-banner-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.fj-banner-ctrl:hover {
+  background: var(--fj-banner-ctrl-hover);
+}
+
+.fj-banner-ctrl:active {
+  transform: translateY(1px);
+}
+
+.fj-banner-ctrl:focus-visible {
+  outline: 2px solid var(--fj-banner-ink);
+  outline-offset: 2px;
+}
+
+.fj-pending-card {
+  background: transparent;
+  border: none;
+  border-top: 2px solid var(--fj-amber);
+}
+
+html.light .fj-pending-card {
+  background-color: transparent !important;
+  border-top-color: var(--fj-amber) !important;
+}
+
+.fj-pending-chip {
+  background: var(--fj-subtle);
+  border: none;
+  color: var(--fj-ink);
+}
+
+.fj-expiry-warn {
+  background: var(--fj-amber-soft);
+  color: var(--fj-amber);
+}
+
+.fj-link-quiet {
+  color: var(--fj-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+  transition: color var(--dur-micro) var(--ease-out);
+}
+
+.fj-link-quiet:hover {
+  color: var(--fj-accent);
+}
+
+.fj-link-quiet:active {
+  transform: translateY(1px);
+}
+
+.fj-link-quiet:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+}
+
+.fj-link-accent {
+  color: var(--fj-accent);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+  transition: color var(--dur-micro) var(--ease-out);
+}
+
+.fj-link-accent:hover {
+  color: var(--fj-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fj-link-accent:active {
+  transform: translateY(1px);
+}
+
+.fj-link-accent:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+}
+
+/* ====================================================
+   FAMINH JUDGE — SELF-STUDY WORKSPACE & PRACTICE (PHƯƠNG ÁN A)
+   ==================================================== */
+.fj-nav-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--fj-ink);
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.fj-nav-item:hover:not(:disabled) {
+  background: var(--fj-subtle);
+}
+
+.fj-nav-item--active {
+  background: var(--fj-highlight);
+  color: var(--fj-ink);
+  font-weight: 600;
+}
+
+.fj-nav-item--active:hover:not(:disabled) {
+  background: var(--fj-highlight);
+}
+
+.fj-nav-item:disabled {
+  color: var(--fj-muted);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.fj-nav-item:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.fj-nav-item:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+}
+
+.fj-stage-toggle {
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--fj-ink);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.fj-stage-toggle:hover {
+  background: var(--fj-subtle);
+}
+
+.fj-stage-toggle--locked {
+  color: var(--fj-muted);
+  font-weight: 500;
+}
+
+.fj-stage-toggle:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+}
+
+.fj-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fj-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+
+.fj-step-btn:hover {
+  color: var(--fj-ink);
+}
+
+.fj-step-btn--active {
+  color: var(--fj-ink);
+  border-bottom-color: var(--fj-accent);
+  font-weight: 600;
+}
+
+.fj-step-btn--done {
+  color: var(--fj-success);
+  font-weight: 600;
+}
+
+.fj-step-btn:active {
+  transform: translateY(1px);
+}
+
+.fj-step-btn:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+}
+
+.fj-video-box {
+  background: var(--fj-code-bg);
+  color: var(--fj-code-ink);
+  border-radius: 10px;
+}
+
+.fj-code-shell {
+  border: 1px solid var(--fj-rule);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--fj-card);
+}
+
+.fj-code-editor {
+  background: var(--fj-code-bg) !important;
+  color: var(--fj-code-ink) !important;
+  border: none !important;
+}
+
+.fj-code-pre {
+  background: var(--fj-code-bg) !important;
+  color: var(--fj-code-ink) !important;
+  border: 1px solid var(--fj-code-border) !important;
+  border-radius: 8px;
+}
+
+.fj-row-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.fj-row-btn:hover:not(:disabled) {
+  background: var(--fj-row-hover);
+}
+
+.fj-row-btn--active {
+  background: var(--fj-highlight);
+}
+
+.fj-row-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fj-row-btn:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+}
+
+.fj-prob-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--fj-rule);
+  background: var(--fj-card);
+  color: var(--fj-ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+
+.fj-prob-tab:hover {
+  border-color: var(--fj-ink);
+}
+
+.fj-prob-tab--active {
+  background: var(--fj-ink);
+  border-color: var(--fj-ink);
+  color: var(--fj-card);
+  font-weight: 600;
+}
+
+.fj-prob-tab:active {
+  transform: translateY(1px);
+}
+
+.fj-prob-tab:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+}
+
+.fj-hint-toggle {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--fj-ink);
+}
+
+.fj-hint-toggle:focus-visible {
+  outline: 2px solid var(--fj-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.fj-list-divider > * + * {
+  border-top: 1px solid var(--fj-rule-soft);
+}
+
+/* ====================================================
+   FAMINH JUDGE — PA1 SMOOTH MOTION SYSTEM (~1.5 KB PURE CSS)
+   0 thư viện ngoài · 0 byte Supabase · GPU transform/opacity 60fps
+   ==================================================== */
+@keyframes fjViewEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fjBannerEnter {
+  from {
+    opacity: 0.25;
+    transform: scale(1.012);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fjBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fjModalPanelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.fj-view-enter {
+  animation: fjViewEnter 190ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.fj-banner-enter {
+  animation: fjBannerEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fj-banner-track {
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.fj-modal-backdrop {
+  animation: fjBackdropIn 160ms ease-out both;
+}
+
+.fj-modal-panel {
+  animation: fjModalPanelIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Thẻ lớp / khóa học / bộ đề: nâng nhẹ 2px + viền đỏ êm + mũi tên trượt sang phải */
+.fj-card-lift {
+  transition:
+    border-color 170ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease;
+}
+
+.fj-card-lift:hover {
+  border-color: #D32F2F !important;
+  transform: translate3d(0, -2px, 0);
+  box-shadow: 0 8px 20px rgba(24, 24, 27, 0.06);
+}
+
+.fj-card-lift:active {
+  transform: translate3d(0, 0, 0);
+}
+
+.fj-card-lift .fj-arrow {
+  display: inline-block;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fj-card-lift:hover .fj-arrow {
+  transform: translate3d(3px, 0, 0);
+}
+
+/* Nút điều hướng banner mượt hơn khi rê chuột & bấm */
+.fj-banner-nav-btn {
+  transition: background-color 160ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+}
+
+.fj-banner-nav-btn:hover {
+  background: rgba(24, 24, 27, 0.85) !important;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.fj-banner-nav-btn:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+/* Nút Sidebar Giáo viên & nút bấm phổ thông nảy êm */
+.gv2-nav-btn {
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gv2-nav-btn:active {
+  transform: scale(0.985);
+}
+
+.fj-b2 {
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fj-b2:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fj-view-enter,
+  .fj-banner-enter,
+  .fj-modal-backdrop,
+  .fj-modal-panel {
+    animation: none !important;
+  }
+
+  .fj-card-lift,
+  .fj-card-lift .fj-arrow,
+  .fj-bar i,
+  .fj-btn,
+  .fj-b2,
+  .gv2-nav-btn,
+  .fj-banner-nav-btn,
+  .fj-banner-track {
+    transition: none !important;
+  }
+
+  .fj-card-lift:hover,
+  .fj-card-lift:hover .fj-arrow {
+    transform: none !important;
+  }
+}
+
+
+
+
 

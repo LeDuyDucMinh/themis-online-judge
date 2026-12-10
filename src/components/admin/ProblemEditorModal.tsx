@@ -433,21 +433,21 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-white border border-[#D9D2C3] rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden relative font-sans">
+      <div className="bg-white border border-[#D4D4D8] rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden relative font-sans">
         {/* Header matching Mockup */}
-        <div className="shrink-0 px-6 py-5 border-b border-[#D9D2C3] flex items-start justify-between bg-white">
+        <div className="shrink-0 px-6 py-5 border-b border-[#D4D4D8] flex items-start justify-between bg-white">
           <div>
-            <h3 className="text-xl font-bold text-[#1F1D1A]">
+            <h3 className="text-xl font-bold text-[#18181B]">
               {problem ? 'Chỉnh sửa đề bài' : 'Tạo đề bài mới'}
             </h3>
-            <p className="text-xs text-[#6B655C] mt-1">
+            <p className="text-xs text-[#52525B] mt-1">
               Soạn đề trực tiếp hoặc đính kèm file Word/PDF.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#6B655C] hover:text-[#1F1D1A] rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 text-[#52525B] hover:text-[#18181B] rounded-lg transition-colors cursor-pointer"
             title="Đóng (ESC)"
           >
             <X className="w-5 h-5" />
@@ -455,14 +455,14 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
         </div>
 
         {/* Tabs matching Mockup */}
-        <div className="shrink-0 flex items-center gap-8 px-6 border-b border-[#D9D2C3] bg-white">
+        <div className="shrink-0 flex items-center gap-8 px-6 border-b border-[#D4D4D8] bg-white">
           <button
             type="button"
             onClick={() => setInputMode('manual')}
             className={`py-3 text-xs font-bold transition-all relative cursor-pointer ${
               inputMode === 'manual'
-                ? 'text-[#1F1D1A] border-b-2 border-[#B4281F]'
-                : 'text-[#6B655C] hover:text-[#1F1D1A]'
+                ? 'text-[#18181B] border-b-2 border-[#D32F2F]'
+                : 'text-[#52525B] hover:text-[#18181B]'
             }`}
           >
             Tự soạn thảo
@@ -472,8 +472,8 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
             onClick={() => setInputMode('file')}
             className={`py-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
               inputMode === 'file'
-                ? 'text-[#1F1D1A] border-b-2 border-[#B4281F]'
-                : 'text-[#6B655C] hover:text-[#1F1D1A]'
+                ? 'text-[#18181B] border-b-2 border-[#D32F2F]'
+                : 'text-[#52525B] hover:text-[#18181B]'
             }`}
           >
             <span>Đính kèm file đề (Word/PDF)</span>
@@ -487,17 +487,17 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {/* File Upload Box if file mode */}
           {inputMode === 'file' && (
-            <div className="p-4 rounded-xl border border-[#D9D2C3] bg-[#FAF7EE] space-y-3">
+            <div className="p-4 rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <span className="text-xs font-bold text-[#B4281F] flex items-center gap-1.5 uppercase">
+                  <span className="text-xs font-bold text-[#D32F2F] flex items-center gap-1.5 uppercase">
                     <Paperclip className="w-4 h-4" /> Đính kèm File Đề Thi Gốc (.DOCX / .PDF)
                   </span>
-                  <p className="text-xs text-[#6B655C] mt-1 max-w-xl">
+                  <p className="text-xs text-[#52525B] mt-1 max-w-xl">
                     Tải lên file Word hoặc PDF để học sinh được xem nguyên bản tài liệu đề thi và tải file về.
                   </p>
                 </div>
-                <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B4281F] hover:bg-[#961F17] text-white text-xs font-bold transition-all shadow-sm">
+                <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D32F2F] hover:bg-[#961F17] text-white text-xs font-bold transition-all shadow-sm">
                   <Upload className="w-4 h-4" />
                   <span>{isImporting ? 'Đang tải file...' : 'Chọn file Word (.docx) hoặc PDF'}</span>
                   <input
@@ -511,14 +511,14 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
               </div>
 
               {attachedFile ? (
-                <div className="p-3 rounded-lg border border-[#D9D2C3] bg-white flex items-center justify-between text-xs">
+                <div className="p-3 rounded-lg border border-[#D4D4D8] bg-white flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-red-50 text-[#B4281F] flex items-center justify-center font-bold text-xs uppercase border border-red-200">
+                    <div className="w-8 h-8 rounded-lg bg-red-50 text-[#D32F2F] flex items-center justify-center font-bold text-xs uppercase border border-red-200">
                       {attachedFile.type}
                     </div>
                     <div>
-                      <span className="font-bold block text-[#1F1D1A]">{attachedFile.name}</span>
-                      <span className="text-[11px] text-[#6B655C]">
+                      <span className="font-bold block text-[#18181B]">{attachedFile.name}</span>
+                      <span className="text-[11px] text-[#52525B]">
                         {(attachedFile.size / 1024).toFixed(1)} KB • Giữ nguyên định dạng gốc
                       </span>
                     </div>
@@ -532,7 +532,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                   </button>
                 </div>
               ) : problem?.attachedFile ? (
-                <div className="px-3 py-2 rounded-lg border border-[#E6D5B8] bg-[#FFF8EB] text-[12px] text-[#8A5A00]">
+                <div className="px-3 py-2 rounded-lg border border-[#E6D5B8] bg-[#FFF8EB] text-[12px] text-[#B35F00]">
                   Đã gỡ file <b>{problem.attachedFile.name}</b> — bấm nút <b>Lưu bài tập</b> ở cuối hộp thoại để xác nhận xóa khỏi hệ thống.
                 </div>
               ) : null}
@@ -553,7 +553,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold text-[#1F1D1A]">
+                  <label className="text-xs font-bold text-[#18181B]">
                     Mã bài (bắt buộc)
                   </label>
                   {duplicateProblem && (
@@ -571,10 +571,10 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                   }}
                   placeholder="Ví dụ: TONG2SO, BAI_02, XAU"
                   required
-                  className={`w-full px-3.5 py-2.5 border rounded-xl text-xs font-medium placeholder:text-[#9E988F] focus:outline-none transition-all ${
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-xs font-medium placeholder:text-[#A1A1AA] focus:outline-none transition-all ${
                     duplicateProblem
                       ? 'border-amber-500 bg-amber-50/70 text-amber-950 font-bold'
-                      : 'border-[#D9D2C3] bg-white text-[#1F1D1A] focus:border-[#1F1D1A]'
+                      : 'border-[#D4D4D8] bg-white text-[#18181B] focus:border-[#18181B]'
                   }`}
                 />
                 {duplicateProblem && (
@@ -606,7 +606,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1F1D1A] mb-1.5">
+                <label className="block text-xs font-bold text-[#18181B] mb-1.5">
                   Tiêu đề bài tập (không bắt buộc)
                 </label>
                 <input
@@ -614,7 +614,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Ví dụ: Bài 2 - Tính tổng các số chẵn"
-                  className="w-full px-3.5 py-2.5 border border-[#D9D2C3] rounded-xl text-xs font-medium text-[#1F1D1A] placeholder:text-[#9E988F] bg-white focus:outline-none focus:border-[#1F1D1A] transition-all"
+                  className="w-full px-3.5 py-2.5 border border-[#D4D4D8] rounded-xl text-xs font-medium text-[#18181B] placeholder:text-[#A1A1AA] bg-white focus:outline-none focus:border-[#18181B] transition-all"
                 />
               </div>
             </div>
@@ -622,14 +622,14 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
             {/* Row 2: Giao vào lớp & Chủ đề */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#1F1D1A] mb-1.5">
+                <label className="block text-xs font-bold text-[#18181B] mb-1.5">
                   Giao vào lớp (bắt buộc)
                 </label>
                 <div className="relative">
                   <select
                     value={selectedClassId}
                     onChange={(e) => setSelectedClassId(e.target.value)}
-                    className="w-full appearance-none px-3.5 py-2.5 pr-8 border border-[#D9D2C3] rounded-xl text-xs font-medium text-[#1F1D1A] bg-white focus:outline-none focus:border-[#1F1D1A] cursor-pointer"
+                    className="w-full appearance-none px-3.5 py-2.5 pr-8 border border-[#D4D4D8] rounded-xl text-xs font-medium text-[#18181B] bg-white focus:outline-none focus:border-[#18181B] cursor-pointer"
                   >
                     <option value="NONE">
                       Không giao vào lớp nào (kho lưu trữ)
@@ -640,19 +640,19 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-4 h-4 text-[#6B655C] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-[#52525B] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1F1D1A] mb-1.5">
+                <label className="block text-xs font-bold text-[#18181B] mb-1.5">
                   Chủ đề
                 </label>
                 <div className="relative">
                   <select
                     value={topicId}
                     onChange={(e) => handleTopicChange(e.target.value)}
-                    className="w-full appearance-none px-3.5 py-2.5 pr-8 border border-[#D9D2C3] rounded-xl text-xs font-medium text-[#1F1D1A] bg-white focus:outline-none focus:border-[#1F1D1A] cursor-pointer"
+                    className="w-full appearance-none px-3.5 py-2.5 pr-8 border border-[#D4D4D8] rounded-xl text-xs font-medium text-[#18181B] bg-white focus:outline-none focus:border-[#18181B] cursor-pointer"
                   >
                     <option value="">-- Chưa phân vào chủ đề --</option>
                     {topics.map((t) => (
@@ -661,7 +661,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-4 h-4 text-[#6B655C] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-[#52525B] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
             </div>
@@ -669,7 +669,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
             {/* Row 3: Tác giả / nguồn đề & Độ khó */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#1F1D1A] mb-1.5">
+                <label className="block text-xs font-bold text-[#18181B] mb-1.5">
                   Tác giả / nguồn đề (bắt buộc)
                 </label>
                 <input
@@ -677,12 +677,12 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                   value={author}
                   onChange={(e) => setAuthor(e.target.value)}
                   placeholder="Ví dụ: Thầy Minh (FAMINH)"
-                  className="w-full px-3.5 py-2.5 border border-[#D9D2C3] rounded-xl text-xs font-medium text-[#1F1D1A] placeholder:text-[#9E988F] bg-white focus:outline-none focus:border-[#1F1D1A] transition-all"
+                  className="w-full px-3.5 py-2.5 border border-[#D4D4D8] rounded-xl text-xs font-medium text-[#18181B] placeholder:text-[#A1A1AA] bg-white focus:outline-none focus:border-[#18181B] transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1F1D1A] mb-1.5">
+                <label className="block text-xs font-bold text-[#18181B] mb-1.5">
                   Độ khó
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -695,8 +695,8 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                         onClick={() => setDifficulty(lvl)}
                         className={`py-2 px-3 rounded-lg text-xs font-bold transition-all border text-center cursor-pointer ${
                           isSelected
-                            ? 'bg-[#1F1D1A] text-white border-[#1F1D1A] shadow-sm'
-                            : 'bg-white text-[#1F1D1A] border-[#D9D2C3] hover:bg-[#F2ECE1]'
+                            ? 'bg-[#18181B] text-white border-[#18181B] shadow-sm'
+                            : 'bg-white text-[#18181B] border-[#D4D4D8] hover:bg-[#F4F4F5]'
                         }`}
                       >
                         {lvl}
@@ -710,7 +710,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
             {/* Row 4: Nội dung đề bài & Toolbar matching Mockup */}
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#1F1D1A]">
+                <label className="text-xs font-bold text-[#18181B]">
                   {inputMode === 'manual' ? 'Nội dung đề bài' : 'Mô tả tóm tắt / Hướng dẫn thêm'}
                 </label>
                 <div className="flex items-center gap-5 text-xs font-bold">
@@ -719,8 +719,8 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                     onClick={() => setViewMode('edit')}
                     className={`pb-1 transition-all cursor-pointer ${
                       viewMode === 'edit'
-                        ? 'text-[#1F1D1A] border-b-2 border-[#B4281F]'
-                        : 'text-[#6B655C] hover:text-[#1F1D1A]'
+                        ? 'text-[#18181B] border-b-2 border-[#D32F2F]'
+                        : 'text-[#52525B] hover:text-[#18181B]'
                     }`}
                   >
                     Soạn thảo
@@ -730,8 +730,8 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                     onClick={() => setViewMode('split')}
                     className={`pb-1 transition-all cursor-pointer ${
                       viewMode === 'split'
-                        ? 'text-[#1F1D1A] border-b-2 border-[#B4281F]'
-                        : 'text-[#6B655C] hover:text-[#1F1D1A]'
+                        ? 'text-[#18181B] border-b-2 border-[#D32F2F]'
+                        : 'text-[#52525B] hover:text-[#18181B]'
                     }`}
                   >
                     Chia đôi
@@ -741,8 +741,8 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                     onClick={() => setViewMode('preview')}
                     className={`pb-1 transition-all cursor-pointer ${
                       viewMode === 'preview'
-                        ? 'text-[#1F1D1A] border-b-2 border-[#B4281F]'
-                        : 'text-[#6B655C] hover:text-[#1F1D1A]'
+                        ? 'text-[#18181B] border-b-2 border-[#D32F2F]'
+                        : 'text-[#52525B] hover:text-[#18181B]'
                     }`}
                   >
                     Xem trước
@@ -756,14 +756,14 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                   <button
                     type="button"
                     onClick={handleInsertTemplate}
-                    className="px-3 py-1.5 rounded-lg border border-[#D9D2C3] bg-white text-xs font-medium text-[#1F1D1A] hover:bg-[#F2ECE1] transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-[#D4D4D8] bg-white text-xs font-medium text-[#18181B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                   >
                     Chèn khung đề mẫu
                   </button>
                   <button
                     type="button"
                     onClick={() => insertTextAtCursor('**', '**', 'chữ in đậm')}
-                    className="w-8 h-8 rounded-lg border border-[#D9D2C3] bg-white text-xs font-bold text-[#1F1D1A] hover:bg-[#F2ECE1] transition-colors flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-lg border border-[#D4D4D8] bg-white text-xs font-bold text-[#18181B] hover:bg-[#F4F4F5] transition-colors flex items-center justify-center cursor-pointer"
                     title="In đậm"
                   >
                     B
@@ -771,7 +771,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                   <button
                     type="button"
                     onClick={() => insertTextAtCursor('*', '*', 'chữ in nghiêng')}
-                    className="w-8 h-8 rounded-lg border border-[#D9D2C3] bg-white text-xs italic font-serif text-[#1F1D1A] hover:bg-[#F2ECE1] transition-colors flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-lg border border-[#D4D4D8] bg-white text-xs italic font-serif text-[#18181B] hover:bg-[#F4F4F5] transition-colors flex items-center justify-center cursor-pointer"
                     title="In nghiêng"
                   >
                     I
@@ -779,7 +779,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                   <button
                     type="button"
                     onClick={() => insertTextAtCursor('`', '`', 'code')}
-                    className="w-8 h-8 rounded-lg border border-[#D9D2C3] bg-white text-xs font-mono text-[#1F1D1A] hover:bg-[#F2ECE1] transition-colors flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-lg border border-[#D4D4D8] bg-white text-xs font-mono text-[#18181B] hover:bg-[#F4F4F5] transition-colors flex items-center justify-center cursor-pointer"
                     title="Code"
                   >
                     &lt;&gt;
@@ -787,35 +787,35 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                   <button
                     type="button"
                     onClick={() => insertTextAtCursor('$', '$', 'x')}
-                    className="px-3 py-1.5 rounded-lg border border-[#D9D2C3] bg-white text-xs font-medium text-[#1F1D1A] hover:bg-[#F2ECE1] transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-[#D4D4D8] bg-white text-xs font-medium text-[#18181B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                   >
                     Công thức $
                   </button>
                   <button
                     type="button"
                     onClick={() => insertTextAtCursor('$', '$', 'x^2')}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#D9D2C3] bg-white text-xs font-mono text-[#1F1D1A] hover:bg-[#F2ECE1] transition-colors cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-[#D4D4D8] bg-white text-xs font-mono text-[#18181B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                   >
                     x²
                   </button>
                   <button
                     type="button"
                     onClick={() => insertTextAtCursor('$', '$', '\\le')}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#D9D2C3] bg-white text-xs font-medium text-[#1F1D1A] hover:bg-[#F2ECE1] transition-colors cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-[#D4D4D8] bg-white text-xs font-medium text-[#18181B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                   >
                     ≤
                   </button>
                   <button
                     type="button"
                     onClick={() => insertTextAtCursor('$', '$', '\\ge')}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#D9D2C3] bg-white text-xs font-medium text-[#1F1D1A] hover:bg-[#F2ECE1] transition-colors cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-[#D4D4D8] bg-white text-xs font-medium text-[#18181B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                   >
                     ≥
                   </button>
                   <button
                     type="button"
                     onClick={() => insertTextAtCursor('$', '$', '10^n')}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#D9D2C3] bg-white text-xs font-mono text-[#1F1D1A] hover:bg-[#F2ECE1] transition-colors cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-[#D4D4D8] bg-white text-xs font-mono text-[#18181B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                   >
                     10ⁿ
                   </button>
@@ -830,7 +830,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Gõ hoặc dán đề bài vào đây. Hỗ trợ Markdown và công thức, ví dụ $N \le 10^5$."
-                  className="w-full p-3.5 border border-[#D9D2C3] rounded-xl text-xs font-medium text-[#1F1D1A] placeholder:text-[#9E988F] bg-white leading-relaxed focus:outline-none focus:border-[#1F1D1A] min-h-[140px]"
+                  className="w-full p-3.5 border border-[#D4D4D8] rounded-xl text-xs font-medium text-[#18181B] placeholder:text-[#A1A1AA] bg-white leading-relaxed focus:outline-none focus:border-[#18181B] min-h-[140px]"
                 />
               )}
 
@@ -843,11 +843,11 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Gõ hoặc dán đề bài vào đây. Hỗ trợ Markdown và công thức, ví dụ $N \le 10^5$."
-                      className="w-full p-3.5 border border-[#D9D2C3] rounded-xl text-xs font-medium text-[#1F1D1A] placeholder:text-[#9E988F] bg-white leading-relaxed focus:outline-none focus:border-[#1F1D1A] min-h-[200px]"
+                      className="w-full p-3.5 border border-[#D4D4D8] rounded-xl text-xs font-medium text-[#18181B] placeholder:text-[#A1A1AA] bg-white leading-relaxed focus:outline-none focus:border-[#18181B] min-h-[200px]"
                     />
                   </div>
-                  <div className="p-4 border border-[#D9D2C3] bg-[#FAF7EE] rounded-xl min-h-[200px] max-h-[350px] overflow-y-auto">
-                    <div className="text-[11px] font-bold text-[#6B655C] uppercase tracking-wider mb-2 pb-1 border-b border-[#D9D2C3]">
+                  <div className="p-4 border border-[#D4D4D8] bg-[#FAFAFA] rounded-xl min-h-[200px] max-h-[350px] overflow-y-auto">
+                    <div className="text-[11px] font-bold text-[#52525B] uppercase tracking-wider mb-2 pb-1 border-b border-[#D4D4D8]">
                       Xem trước trực tiếp (KaTeX)
                     </div>
                     <MathRenderer content={description || '*Chưa có nội dung đề bài*'} />
@@ -856,8 +856,8 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
               )}
 
               {viewMode === 'preview' && (
-                <div className="p-4 border border-[#D9D2C3] bg-[#FAF7EE] rounded-xl min-h-[200px] max-h-[400px] overflow-y-auto">
-                  <div className="text-[11px] font-bold text-[#6B655C] uppercase tracking-wider mb-2 pb-1 border-b border-[#D9D2C3]">
+                <div className="p-4 border border-[#D4D4D8] bg-[#FAFAFA] rounded-xl min-h-[200px] max-h-[400px] overflow-y-auto">
+                  <div className="text-[11px] font-bold text-[#52525B] uppercase tracking-wider mb-2 pb-1 border-b border-[#D4D4D8]">
                     Bản xem trước hoàn chỉnh
                   </div>
                   <MathRenderer content={description || '*Chưa có nội dung đề bài*'} />
@@ -867,29 +867,29 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
 
             {/* Ví dụ mẫu (Sample Input / Output) - Tùy chọn */}
             {inputMode === 'manual' && (
-              <details className="pt-2 border-t border-[#D9D2C3] group">
-                <summary className="text-xs font-bold text-[#6B655C] hover:text-[#1F1D1A] cursor-pointer flex items-center justify-between py-1 select-none">
+              <details className="pt-2 border-t border-[#D4D4D8] group">
+                <summary className="text-xs font-bold text-[#52525B] hover:text-[#18181B] cursor-pointer flex items-center justify-between py-1 select-none">
                   <span>Ví dụ Input / Output mẫu ({samples.filter(s => s.input || s.output).length} ví dụ)</span>
-                  <span className="text-[11px] text-[#9E988F] group-open:rotate-180 transition-transform">▼</span>
+                  <span className="text-[11px] text-[#A1A1AA] group-open:rotate-180 transition-transform">▼</span>
                 </summary>
                 <div className="space-y-3 pt-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-[11px] text-[#6B655C]">
+                    <p className="text-[11px] text-[#52525B]">
                       Nhập bộ dữ liệu mẫu minh họa. Học sinh có thể xem và copy nhanh trong giao diện làm bài.
                     </p>
                     <button
                       type="button"
                       onClick={handleAddSample}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border border-[#D9D2C3] bg-white text-[#1F1D1A] hover:bg-[#F2ECE1] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border border-[#D4D4D8] bg-white text-[#18181B] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5 text-[#B4281F]" /> Thêm ví dụ
+                      <Plus className="w-3.5 h-3.5 text-[#D32F2F]" /> Thêm ví dụ
                     </button>
                   </div>
 
                   {samples.map((sample, idx) => (
-                    <div key={sample.id || idx} className="p-3.5 rounded-xl border border-[#D9D2C3] bg-[#FAF7EE] space-y-2.5">
+                    <div key={sample.id || idx} className="p-3.5 rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#1F1D1A]">Ví dụ #{idx + 1}</span>
+                        <span className="text-xs font-bold text-[#18181B]">Ví dụ #{idx + 1}</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveSample(idx)}
@@ -900,34 +900,34 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-[#1F1D1A] mb-1">Input:</label>
+                          <label className="block text-[11px] font-bold text-[#18181B] mb-1">Input:</label>
                           <textarea
                             rows={2}
                             value={sample.input}
                             onChange={(e) => handleUpdateSample(idx, 'input', e.target.value)}
                             placeholder="Ví dụ: 5 7"
-                            className="w-full p-2 border border-[#D9D2C3] bg-white rounded-lg text-xs font-mono text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                            className="w-full p-2 border border-[#D4D4D8] bg-white rounded-lg text-xs font-mono text-[#18181B] focus:outline-none focus:border-[#18181B]"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-[#1F1D1A] mb-1">Output:</label>
+                          <label className="block text-[11px] font-bold text-[#18181B] mb-1">Output:</label>
                           <textarea
                             rows={2}
                             value={sample.output}
                             onChange={(e) => handleUpdateSample(idx, 'output', e.target.value)}
                             placeholder="Ví dụ: 12"
-                            className="w-full p-2 border border-[#D9D2C3] bg-white rounded-lg text-xs font-mono text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                            className="w-full p-2 border border-[#D4D4D8] bg-white rounded-lg text-xs font-mono text-[#18181B] focus:outline-none focus:border-[#18181B]"
                           />
                         </div>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-[#6B655C] mb-1">Giải thích (tùy chọn):</label>
+                        <label className="block text-[11px] font-medium text-[#52525B] mb-1">Giải thích (tùy chọn):</label>
                         <input
                           type="text"
                           value={sample.explanation || ''}
                           onChange={(e) => handleUpdateSample(idx, 'explanation', e.target.value)}
                           placeholder="Ví dụ: 5 + 7 = 12"
-                          className="w-full px-2.5 py-1.5 border border-[#D9D2C3] bg-white rounded-lg text-xs text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                          className="w-full px-2.5 py-1.5 border border-[#D4D4D8] bg-white rounded-lg text-xs text-[#18181B] focus:outline-none focus:border-[#18181B]"
                         />
                       </div>
                     </div>
@@ -939,15 +939,15 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
         </div>
 
         {/* Footer matching Mockup */}
-        <div className="shrink-0 px-6 py-4 border-t border-[#D9D2C3] flex items-center justify-between bg-white">
-          <div className="text-xs text-[#6B655C]">
+        <div className="shrink-0 px-6 py-4 border-t border-[#D4D4D8] flex items-center justify-between bg-white">
+          <div className="text-xs text-[#52525B]">
             Đã tối ưu cho đề thi Tin học. Bạn có thể lưu ngay mà không cần tải file.
           </div>
           <button
             form="problem-form"
             type="submit"
             disabled={isSubmitting}
-            className="px-6 py-2.5 rounded-xl bg-[#B4281F] hover:bg-[#961F17] text-white text-xs font-bold transition-all shadow-sm cursor-pointer disabled:opacity-50"
+            className="px-6 py-2.5 rounded-xl bg-[#D32F2F] hover:bg-[#961F17] text-white text-xs font-bold transition-all shadow-sm cursor-pointer disabled:opacity-50"
           >
             {isSubmitting ? (
               <div className="flex items-center gap-2">

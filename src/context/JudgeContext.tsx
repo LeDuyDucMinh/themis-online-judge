@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   type UserRole,
+  type AdminWorkspaceMode,
   type Topic,
   type Problem,
   type Submission,
@@ -12,6 +13,7 @@ import {
   type HomeBanner,
   type ExamCountdown,
   normalizeOwnerEmail,
+  isResourceOwnedByTeacher,
 } from '../types/judge';
 import { storageService, resolveStudentFullName } from '../services/storageService';
 import { apiService } from '../services/apiService';
@@ -53,6 +55,9 @@ interface JudgeContextType {
   setRole: (role: UserRole) => void;
   isSuperAdmin: boolean;
   isTeacher: boolean;
+  adminWorkspaceMode: AdminWorkspaceMode;
+  setAdminWorkspaceMode: (mode: AdminWorkspaceMode) => void;
+  isInAdminPortal: boolean;
   isAdminAuthenticated: boolean;
   setIsAdminAuthenticated: (auth: boolean) => void;
   adminEmail: string | null;
@@ -60,7 +65,10 @@ interface JudgeContextType {
   currentStudent: StudentUser | null;
   setCurrentStudent: (student: StudentUser | null) => void;
   students: StudentUser[];
+  allStudents: StudentUser[];
+  teachers: StudentUser[];
   updateUserRole: (userId: string, email: string, newRole: 'teacher' | 'student') => Promise<void>;
+  reassignClassTeacher: (classId: string, newTeacherEmail: string) => Promise<void>;
   isAuthLoading: boolean;
   isAuthModalOpen: boolean;
   setIsAuthModalOpen: (open: boolean) => void;
@@ -188,6 +196,10 @@ interface JudgeContextType {
   resetAllData: () => void;
   syncToCloud: () => Promise<{ success: boolean; message: string; problemsCount?: number }>;
   isCloudConfigured: boolean;
+  // Chế độ xem thử giao diện cục bộ (chỉ hoạt động trên localhost / 127.0.0.1, không ghi Supabase)
+  isLocalPreviewHost: boolean;
+  localPreviewRole: 'auto' | 'student' | 'teacher' | 'admin';
+  setLocalPreviewRole: (mode: 'auto' | 'student' | 'teacher' | 'admin') => void;
 }
 
 
@@ -244,6 +256,53 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setConfirmModalState((prev) => ({ ...prev, isOpen: false }));
   };
 
+  // Cờ máy chủ chạy thử localhost (chỉ dùng cho xem trước giao diện cục bộ, tuyệt đối không kích hoạt trên web thật)
+  const isLocalPreviewHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  const [localPreviewRole, setLocalPreviewRoleState] = useState<'auto' | 'student' | 'teacher' | 'admin'>(() => {
+    if (!isLocalPreviewHost) return 'auto';
+    try {
+      const saved = localStorage.getItem('faminh_localhost_preview_role_v1');
+      if (saved === 'student' || saved === 'teacher' || saved === 'admin' || saved === 'auto') {
+        return saved;
+      }
+    } catch {}
+    return 'student';
+  });
+
+  const [adminWorkspaceModeState, setAdminWorkspaceModeState] = useState<AdminWorkspaceMode>(() => {
+    try {
+      const saved = sessionStorage.getItem('faminh_admin_workspace_mode_v1');
+      if (saved === 'admin' || saved === 'teacher') return saved;
+    } catch {}
+    return 'admin';
+  });
+
+  const setAdminWorkspaceMode = (mode: AdminWorkspaceMode) => {
+    setAdminWorkspaceModeState(mode);
+    try {
+      sessionStorage.setItem('faminh_admin_workspace_mode_v1', mode);
+    } catch {}
+  };
+
+  const setLocalPreviewRole = (nextMode: 'auto' | 'student' | 'teacher' | 'admin') => {
+    if (!isLocalPreviewHost) return;
+    setLocalPreviewRoleState(nextMode);
+    if (nextMode === 'admin') {
+      setAdminWorkspaceMode('admin');
+    } else if (nextMode === 'teacher') {
+      setAdminWorkspaceMode('teacher');
+    }
+    try {
+      localStorage.setItem('faminh_localhost_preview_role_v1', nextMode);
+    } catch {}
+    if (nextMode !== 'auto') {
+      setIsAuthModalOpen(false);
+    }
+  };
+
   // Cờ trạng thái loading xác thực (Auth Loading Flag) - Chống triệt để Race Condition khi tải trang / chuyển trang
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
 
@@ -275,8 +334,36 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     storageService.setUserRole(newRole);
   };
 
-  const isSuperAdmin = false;
-  const isTeacher = isAdminAuthenticated;
+  const effectiveIsAdminAuthenticated =
+    isLocalPreviewHost && localPreviewRole !== 'auto'
+      ? localPreviewRole === 'teacher' || localPreviewRole === 'admin'
+      : isAdminAuthenticated;
+
+  const effectiveRole: UserRole =
+    isLocalPreviewHost && localPreviewRole !== 'auto'
+      ? localPreviewRole === 'admin'
+        ? 'ADMIN'
+        : localPreviewRole === 'teacher'
+        ? 'TEACHER'
+        : 'USER'
+      : role;
+
+  const effectiveIsSuperAdmin = effectiveIsAdminAuthenticated && effectiveRole === 'ADMIN';
+  const adminWorkspaceMode: AdminWorkspaceMode = effectiveIsSuperAdmin ? adminWorkspaceModeState : 'teacher';
+  const isInAdminPortal = effectiveIsSuperAdmin && adminWorkspaceMode === 'admin';
+  const isInAdminPortalRef = useRef(isInAdminPortal);
+  isInAdminPortalRef.current = isInAdminPortal;
+
+  const effectiveAdminEmail = useMemo(() => {
+    if (adminEmail && adminEmail.trim()) return adminEmail.trim().toLowerCase();
+    if (isLocalPreviewHost && localPreviewRole === 'admin') {
+      return 'minh.ldd2610979@sis.hust.edu.vn';
+    }
+    if (effectiveIsAdminAuthenticated) {
+      return 'leduyducminh@gmail.com';
+    }
+    return null;
+  }, [adminEmail, isLocalPreviewHost, localPreviewRole, effectiveIsAdminAuthenticated]);
 
   // Bắt buộc Đăng nhập khi vào web: Tuyệt đối KHÔNG mở modal khi hệ thống đang trong quá trình tải và đọc session
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
@@ -306,13 +393,17 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     return counts;
   };
 
-  // Chỉ tải bản đồ đếm số test trên Cloud khi là Giáo viên (học sinh không tốn 1 byte nào)
+  // Chỉ tải bản đồ đếm số test trên Cloud khi là Giáo viên ở khu vực Teacher (Admin & Học sinh không tốn byte nào)
   useEffect(() => {
-    if (!isAdminAuthenticated) return;
+    if (!effectiveIsAdminAuthenticated || isInAdminPortal) return;
     refreshProblemTestCounts(false).catch(() => {});
-  }, [isAdminAuthenticated]);
+  }, [effectiveIsAdminAuthenticated, isInAdminPortal]);
 
   const saveHomeBanners = async (nextList: HomeBanner[]): Promise<HomeBanner[]> => {
+    if (!effectiveIsSuperAdmin) {
+      showToast('Chỉ dành cho FAMINH Admin', 'Tài khoản giáo viên không có quyền chỉnh sửa Banner trang chủ học sinh.', 'error');
+      throw new Error('Forbidden');
+    }
     const normalized = nextList.map((b, idx) => ({ ...b, order: idx + 1 }));
     const saved = await apiService.saveHomeBanners(normalized);
     setHomeBanners(saved);
@@ -320,6 +411,10 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const saveExamCountdowns = async (nextList: ExamCountdown[]): Promise<ExamCountdown[]> => {
+    if (!effectiveIsSuperAdmin) {
+      showToast('Chỉ dành cho FAMINH Admin', 'Tài khoản giáo viên không có quyền chỉnh sửa Đếm ngược kỳ thi.', 'error');
+      throw new Error('Forbidden');
+    }
     const saved = await apiService.saveExamCountdowns(nextList);
     setExamCountdowns(saved);
     return saved;
@@ -335,9 +430,17 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     return storageService.getActiveClassId();
   });
 
+  // Cô lập lớp học giữa các Giáo viên:
+  // - FAMINH Admin (isInAdminPortal): thấy toàn bộ lớp trên hệ thống
+  // - FAMINH Teacher (effectiveIsAdminAuthenticated && !isInAdminPortal): chỉ thấy lớp thuộc quyền sở hữu của giáo viên hiện tại
+  // - Học sinh: thấy toàn bộ lớp để tham gia theo mã và hiển thị lớp đã vào
   const classes = useMemo(() => {
+    if (isInAdminPortal) return allClasses;
+    if (effectiveIsAdminAuthenticated) {
+      return allClasses.filter((cls) => isResourceOwnedByTeacher(cls.teacherId, effectiveAdminEmail));
+    }
     return allClasses;
-  }, [allClasses]);
+  }, [allClasses, isInAdminPortal, effectiveIsAdminAuthenticated, effectiveAdminEmail]);
 
   const setActiveClassId = (id: string | null) => {
     setActiveClassIdState(id);
@@ -359,7 +462,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   }, [currentStudent, classStudents, allClasses]);
 
   const createClass = async (className: string, description: string): Promise<Classroom> => {
-    const ownerEmail = normalizeOwnerEmail(adminEmail || storageService.getAdminEmail());
+    const ownerEmail = normalizeOwnerEmail(effectiveAdminEmail || adminEmail || storageService.getAdminEmail());
     const newClass = storageService.addClass({ className, description, teacherId: ownerEmail });
     try {
       await apiService.saveClassroom(newClass);
@@ -980,9 +1083,32 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     return allProblems;
   }, [allProblems]);
 
+  const teachers = useMemo(() => {
+    return students
+      .filter((s) => s.role === 'teacher')
+      .sort((a, b) => (a.fullName || a.email || '').localeCompare(b.fullName || b.email || '', 'vi'));
+  }, [students]);
+
   const submissions = useMemo(() => {
+    if (isInAdminPortal) return allSubmissions;
+    if (effectiveIsAdminAuthenticated) {
+      const myClassIds = new Set(classes.map((c) => c.id));
+      const myStudentKeys = new Set<string>();
+      classStudents.forEach((cs) => {
+        if (!myClassIds.has(cs.classId)) return;
+        if (cs.studentId) myStudentKeys.add(cs.studentId.trim().toLowerCase());
+        if (cs.studentUsername) myStudentKeys.add(cs.studentUsername.trim().toLowerCase());
+        if (cs.studentEmail) myStudentKeys.add(cs.studentEmail.trim().toLowerCase());
+      });
+      return allSubmissions.filter((sub) => {
+        if (sub.classId && myClassIds.has(sub.classId)) return true;
+        if (sub.classId && !myClassIds.has(sub.classId)) return false;
+        const subUser = (sub.userId || '').trim().toLowerCase();
+        return Boolean(subUser && myStudentKeys.has(subUser));
+      });
+    }
     return allSubmissions;
-  }, [allSubmissions]);
+  }, [allSubmissions, isInAdminPortal, effectiveIsAdminAuthenticated, classes, classStudents]);
 
   const [activeProblem, setActiveProblem] = useState<Problem | null>(() => {
     const list = storageService.getProblems();
@@ -1023,12 +1149,13 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       // Làm mới ngầm (định kỳ/khi quay lại tab) không bật cờ "đang đồng bộ" để tránh render lại toàn bộ ứng dụng
       if (!silent) setIsRefreshing(true);
       try {
+        const shouldSkipProblems = isInAdminPortalRef.current;
         const [cloudClasses, cloudRelations, cloudStudents, cloudTopics, cloudProblems, cloudSubs, homeMedia, syncedNowMs] = await Promise.all([
           apiService.fetchClassrooms(),
           apiService.fetchClassStudents(),
           apiService.fetchStudents(),
           apiService.fetchTopics(),
-          apiService.fetchProblems(),
+          shouldSkipProblems ? Promise.resolve(null) : apiService.fetchProblems(),
           apiService.fetchSubmissions({ full: force }),
           apiService.fetchHomeMediaBundle({ force }),
           syncServerClock(),
@@ -1356,8 +1483,9 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         }
 
         if (isStaff) {
+          const resolvedRole: UserRole = isSuperAdminRole ? 'ADMIN' : 'TEACHER';
           setIsAdminAuthenticated(true);
-          setRole('ADMIN');
+          setRole(resolvedRole);
           if (u?.email) {
             setAdminEmail(u.email);
             storageService.setAdminEmail(u.email);
@@ -1373,20 +1501,26 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             email: u.email,
             password: '',
             createdAt: u.created_at || new Date().toISOString(),
-            role: 'teacher',
+            role: isSuperAdminRole ? 'admin' : 'teacher',
           };
           apiService.saveStudents([staffRecord]).catch(() => {});
 
           if (isGoogleLogin) {
             if (typeof window !== 'undefined') {
               const cleanHash = window.location.hash.replace(/^#\/?/, '');
-              if (!cleanHash.startsWith('admin') && cleanHash !== 'submissions') {
+              if (isSuperAdminRole) {
+                if (!cleanHash.startsWith('super-admin') && !cleanHash.startsWith('admin')) {
+                  window.location.hash = '#super-admin/overview';
+                }
+              } else if (!cleanHash.startsWith('admin') && cleanHash !== 'submissions') {
                 window.location.hash = '#admin/classes';
               }
             }
             showToast(
-              'Giáo viên Quản trị',
-              `Chào mừng Thầy/Cô ${fullName}! Đã mở không gian quản lý lớp học FAMINH.`,
+              isSuperAdminRole ? 'FAMINH Admin' : 'Giáo viên Quản trị',
+              isSuperAdminRole
+                ? `Chào mừng ${fullName}! Đã mở không gian quản trị hệ thống FAMINH Admin.`
+                : `Chào mừng Thầy/Cô ${fullName}! Đã mở không gian quản lý lớp học FAMINH.`,
               'success'
             );
           }
@@ -1491,9 +1625,10 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             const isStaff = isSuperAdminRole || isTeacherRole || (roleRes.source === 'default' && storageService.isAdminSessionActive());
 
             if (isStaff) {
+              const resolvedRole: UserRole = isSuperAdminRole ? 'ADMIN' : 'TEACHER';
               if (isMounted) {
                 setIsAdminAuthenticated(true);
-                setRole('ADMIN');
+                setRole(resolvedRole);
                 if (u?.email) {
                   setAdminEmail(u.email);
                   storageService.setAdminEmail(u.email);
@@ -1509,7 +1644,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
                 email: u.email,
                 password: '',
                 createdAt: u.created_at || new Date().toISOString(),
-                role: 'teacher',
+                role: isSuperAdminRole ? 'admin' : 'teacher',
               };
               apiService.saveStudents([staffRecord]).catch(() => {});
             } else {
@@ -1962,7 +2097,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   // Admin tối cao phân quyền Giáo viên / Học sinh
   const updateUserRole = async (userId: string, email: string, newRole: 'teacher' | 'student'): Promise<void> => {
-    if (!isAdminAuthenticated || role !== 'ADMIN') {
+    if (!effectiveIsSuperAdmin) {
       showToast('Từ chối truy cập', 'Chỉ Admin tối cao mới có quyền phân quyền Giáo viên / Học sinh!', 'error');
       return;
     }
@@ -1997,8 +2132,42 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     );
   };
 
-  // Admin xóa tài khoản người dùng (Xoá vĩnh viễn khỏi toàn bộ hệ thống; bảo vệ tài khoản Admin tối cao)
+  // Admin chuyển giáo viên phụ trách cho 1 lớp học
+  const reassignClassTeacher = async (classId: string, newTeacherEmail: string): Promise<void> => {
+    if (!effectiveIsSuperAdmin) {
+      showToast('Chỉ dành cho FAMINH Admin', 'Tài khoản giáo viên không có quyền chuyển giáo viên phụ trách lớp.', 'error');
+      return;
+    }
+    const cleanEmail = normalizeOwnerEmail(newTeacherEmail);
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      showToast('Email không hợp lệ', 'Vui lòng chọn hoặc nhập email giáo viên hợp lệ.', 'error');
+      return;
+    }
+    storageService.updateClass(classId, { teacherId: cleanEmail });
+    const updated = storageService.getClassById(classId);
+    if (updated) {
+      try {
+        await apiService.saveClassroom(updated);
+      } catch (e) {
+        console.warn('[JudgeContext] Lỗi lưu chuyển giáo viên lên Cloud:', e);
+        showToast('Lỗi đồng bộ Cloud', 'Chưa thể cập nhật giáo viên phụ trách lên Cloud.', 'error');
+        throw e;
+      }
+    }
+    setAllClasses(storageService.getClasses());
+    showToast(
+      'Đã đổi giáo viên phụ trách',
+      `Lớp "${updated?.className || classId}" hiện do ${cleanEmail} phụ trách.`,
+      'success'
+    );
+  };
+
+  // Admin xóa tài khoản người dùng (Xoá vĩnh viễn khỏi toàn bộ hệ thống; chỉ FAMINH Admin)
   const deleteStudent = async (id: string) => {
+    if (!effectiveIsSuperAdmin) {
+      showToast('Chỉ dành cho FAMINH Admin', 'Giáo viên chỉ có thể rút học sinh khỏi lớp của mình, không thể xóa vĩnh viễn tài khoản.', 'error');
+      return;
+    }
     const cleanTarget = (id || '').trim().toLowerCase();
     const studentToDelete =
       students.find((s) => (s.id && s.id.toLowerCase() === cleanTarget) || (s.username && s.username.toLowerCase() === cleanTarget) || (s.email && s.email.toLowerCase() === cleanTarget)) ||
@@ -2901,9 +3070,16 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   };
 
+  // Khi Admin chuyển sang màn FAMINH Teacher mà trước đó chưa tải Kho bài tập -> tự động tải lại
+  useEffect(() => {
+    if (effectiveIsAdminAuthenticated && !isInAdminPortal && allProblems.length === 0) {
+      refreshAllData(true, true).catch(() => {});
+    }
+  }, [effectiveIsAdminAuthenticated, isInAdminPortal]);
+
   const resetAllData = () => {
-    if (!isAdminAuthenticated || role !== 'ADMIN') {
-      showToast('Từ chối', 'Chỉ Admin tối cao mới có quyền khôi phục dữ liệu hệ thống!', 'error');
+    if (!effectiveIsAdminAuthenticated) {
+      showToast('Từ chối', 'Chỉ Giáo viên hoặc Admin mới có quyền đặt lại bộ nhớ tạm!', 'error');
       return;
     }
     storageService.resetToDefault();
@@ -2916,26 +3092,58 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setStudents(storageService.getStudents());
     setCurrentStudent(null);
     setActiveProblem(null);
-    showToast('Đặt lại dữ liệu', 'Đã làm mới dữ liệu hệ thống (danh sách bài tập và chuyên đề trống)', 'info');
+    showToast('Đặt lại dữ liệu', 'Đã làm mới bộ nhớ tạm trên trình duyệt', 'info');
   };
+
+  const effectiveIsTeacher = effectiveIsAdminAuthenticated && !isInAdminPortal;
+
+  const effectiveCurrentStudent: StudentUser | null =
+    currentStudent ||
+    (isLocalPreviewHost && localPreviewRole === 'student'
+      ? {
+          id: 'preview_local_student',
+          fullName: 'Đức Minh Tester',
+          username: 'ducminh_tester',
+          email: 'ducminhworkonline@gmail.com',
+          role: 'student',
+          createdAt: '2026-10-26T00:00:00.000Z',
+        }
+      : null);
+
+  const effectiveStudentClasses = useMemo(() => {
+    if (studentClasses.length > 0) return studentClasses;
+    if (isLocalPreviewHost && localPreviewRole === 'student') {
+      return allClasses;
+    }
+    return studentClasses;
+  }, [studentClasses, isLocalPreviewHost, localPreviewRole, allClasses]);
+
+  const effectiveIsAuthModalOpen =
+    isLocalPreviewHost && localPreviewRole !== 'auto' ? false : isAuthModalOpen;
 
   return (
     <JudgeContext.Provider
       value={{
-        role,
+        role: effectiveRole,
         setRole,
-        isSuperAdmin,
-        isTeacher,
-        isAdminAuthenticated,
+        isSuperAdmin: effectiveIsSuperAdmin,
+        isTeacher: effectiveIsTeacher,
+        adminWorkspaceMode,
+        setAdminWorkspaceMode,
+        isInAdminPortal,
+        isAdminAuthenticated: effectiveIsAdminAuthenticated,
         setIsAdminAuthenticated,
-        adminEmail,
+        adminEmail: effectiveAdminEmail,
         setAdminEmail,
-        currentStudent,
+        currentStudent: effectiveCurrentStudent,
         setCurrentStudent,
         students,
+        allStudents: students,
+        teachers,
         updateUserRole,
+        reassignClassTeacher,
         isAuthLoading,
-        isAuthModalOpen,
+        isAuthModalOpen: effectiveIsAuthModalOpen,
         setIsAuthModalOpen,
         authModalTab,
         setAuthModalTab,
@@ -2975,7 +3183,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         activeClassId,
         setActiveClassId,
         activeClass,
-        studentClasses,
+        studentClasses: effectiveStudentClasses,
         pendingClasses,
         createClass,
         updateClass,
@@ -3021,6 +3229,9 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         resetAllData,
         syncToCloud,
         isCloudConfigured,
+        isLocalPreviewHost,
+        localPreviewRole,
+        setLocalPreviewRole,
       }}
     >
 

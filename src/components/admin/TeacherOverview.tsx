@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
+import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
 import { isProblemInClass, type Submission } from '../../types/judge';
 import { apiService } from '../../services/apiService';
 import { computeExamState, sortExamCountdowns } from '../common/ExamCountdownCard';
@@ -22,8 +23,13 @@ interface TeacherOverviewProps {
     classId: string,
     options?: { tab?: 'students' | 'assignments' | 'grades' | 'submissions' | 'settings'; filterZeroAc?: boolean }
   ) => void;
-  onNavigateTab: (tab: AdminTabType, options?: { studentHomeSubTab?: 'banners' | 'countdowns'; problemBankFilter?: 'all' | 'missing_tests' | 'unassigned' }) => void;
+  onNavigateTab: (
+    tab: AdminTabType,
+    options?: { studentHomeSubTab?: 'banners' | 'countdowns'; problemBankFilter?: 'all' | 'missing_tests' | 'unassigned' }
+  ) => void;
   onOpenServerConfig: () => void;
+  onOpenSelfStudyPackage?: (pkgId: string) => void;
+  onOpenAdminStudentHome?: () => void;
 }
 
 export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
@@ -31,10 +37,13 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
   onOpenClass,
   onNavigateTab,
   onOpenServerConfig,
+  onOpenSelfStudyPackage,
+  onOpenAdminStudentHome,
 }) => {
+  const { selfStudyPackages, examSets } = useUnifiedFeatures();
   const {
     classes,
-    students,
+    isSuperAdmin,
     problems,
     topics,
     submissions,
@@ -47,23 +56,22 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
     showToast,
   } = useJudge();
 
-  // Trạng thái máy chủ chấm VPS (tự ping 1 lần rồi cache 5 phút, tránh gây tải VPS)
   const [vpsHealth, setVpsHealth] = useState<JudgeHealthSnapshot | null>(() => getCachedJudgeHealth());
   const [isCheckingVps, setIsCheckingVps] = useState(false);
 
-  // Modal tạo lớp nhanh ngay từ nút "+ Tạo lớp"
+  // Modal tạo lớp nhanh
   const [isCreateClassOpen, setIsCreateClassOpen] = useState(false);
   const [newClassName, setNewClassName] = useState('');
   const [newClassDesc, setNewClassDesc] = useState('');
   const [isCreatingClass, setIsCreatingClass] = useState(false);
 
-  // Modal xem nhanh chi tiết 1 bài nộp khi bấm vào bảng "Nộp bài gần đây"
+  // Modal xem nhanh chi tiết 1 bài nộp
   const [selectedSub, setSelectedSub] = useState<Submission | null>(null);
   const [isLoadingSubDetail, setIsLoadingSubDetail] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
-    refreshProblemTestCounts(false).catch(() => {});
+    refreshProblemTestCounts(false).catch(() => { });
     let active = true;
     const cached = getCachedJudgeHealth();
     if (!cached) {
@@ -91,24 +99,28 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
     }
   };
 
-  // Đếm tài khoản học sinh (loại tài khoản admin/teacher)
   const studentAccountsCount = useMemo(() => {
-    return students.filter((s) => s.role !== 'admin' && s.role !== 'teacher').length;
-  }, [students]);
+    const distinctKeys = new Set<string>();
+    classes.forEach((cls) => {
+      getStudentsInClass(cls.id).forEach((s) => {
+        if (s.role === 'admin' || s.role === 'teacher') return;
+        const key = (s.email || s.username || s.id || '').trim().toLowerCase();
+        if (key) distinctKeys.add(key);
+      });
+    });
+    return distinctKeys.size;
+  }, [classes, getStudentsInClass]);
 
-  // Đếm lượt nộp hôm nay theo giờ Việt Nam (0 request thừa)
   const todaySubmissionsCount = useMemo(() => {
     return submissions.filter((s) => isSubmissionTodayVN(s.submittedAt)).length;
   }, [submissions]);
 
-  // 5 lượt nộp gần nhất
   const recentSubmissions = useMemo(() => {
     return [...submissions]
       .sort((a, b) => new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime())
       .slice(0, 6);
   }, [submissions]);
 
-  // Danh sách lớp kèm thống kê học sinh & bài tập & số em chưa có Full AC
   const classSummaries = useMemo(() => {
     return classes.map((cls) => {
       const clsStudents = getStudentsInClass(cls.id);
@@ -126,21 +138,18 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
     });
   }, [classes, problems, topics, submissions, getStudentsInClass, getPendingStudentsInClass]);
 
-  // Các bài tập chưa có test trên Cloud (sử dụng problemTestCounts đã cache 3 phút)
   const missingTestProblems = useMemo(() => {
     return problems.filter((p) => getEffectiveTestCount(p, problemTestCounts) === 0);
   }, [problems, problemTestCounts]);
 
-  // Kỳ thi sắp tới gần nhất
   const upcomingExams = useMemo(() => {
     const now = Date.now();
     return sortExamCountdowns(examCountdowns, now)
       .map((exam) => ({ exam, state: computeExamState(exam, now) }))
       .filter(({ state }) => state.isVisibleToStudent && state.phase !== 'ended')
-      .slice(0, 2);
+      .slice(0, 3);
   }, [examCountdowns]);
 
-  // Dữ liệu cho khối "Cần chú ý"
   const attentionPendingClasses = useMemo(
     () => classSummaries.filter((c) => c.pendingCount > 0),
     [classSummaries]
@@ -149,6 +158,21 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
     () => classSummaries.find((c) => c.zeroAcCount > 0 && c.problemCount > 0) || null,
     [classSummaries]
   );
+
+  // Tổng số mục cần giáo viên xử lý ngay
+  const totalUrgentTasks = useMemo(() => {
+    const pkgTasks = selfStudyPackages.reduce(
+      (sum, pkg) =>
+        sum +
+        pkg.pendingTransfers.length +
+        pkg.questions.filter((q) => q.status === 'pending').length +
+        pkg.pauseRequests.filter((r) => r.status === 'pending').length,
+      0
+    );
+    const joinTasks = attentionPendingClasses.reduce((sum, c) => sum + c.pendingCount, 0);
+    const examSetTasks = examSets.reduce((sum, es) => sum + (es.pendingRequests?.length || 0), 0);
+    return pkgTasks + joinTasks + examSetTasks + (missingTestProblems.length > 0 ? 1 : 0);
+  }, [selfStudyPackages, examSets, attentionPendingClasses, missingTestProblems.length]);
 
   const handleOpenSubDetail = async (sub: Submission) => {
     setSelectedSub(sub);
@@ -160,11 +184,11 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
           setSelectedSub((curr) =>
             curr?.id === sub.id
               ? {
-                  ...curr,
-                  ...full,
-                  testResults: full.testResults?.length ? full.testResults : curr.testResults,
-                  sourceCode: full.sourceCode || curr.sourceCode,
-                }
+                ...curr,
+                ...full,
+                testResults: full.testResults?.length ? full.testResults : curr.testResults,
+                sourceCode: full.sourceCode || curr.sourceCode,
+              }
               : curr
           );
         }
@@ -198,40 +222,40 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
     if (sub.overallVerdict === 'AC') {
       return (
         <span className="inline-flex items-center whitespace-nowrap">
-          <i className="inline-block w-[10px] h-[10px] rounded-[2px] mr-2 bg-[#2F6B3F] shrink-0" />
-          <b className="text-[#2F6B3F] text-[14px]">Full AC</b>
+          <i className="inline-block w-[10px] h-[10px] rounded-[2px] mr-2 bg-[#1B8A4B] shrink-0" />
+          <b className="text-[#1B8A4B] text-[14px]">Full AC</b>
         </span>
       );
     }
     if ((sub.passedCount || 0) > 0 || (sub.totalPointsEarned || 0) > 0) {
       return (
         <span className="inline-flex items-center whitespace-nowrap">
-          <i className="inline-block w-[10px] h-[10px] rounded-[2px] mr-2 bg-[#D69A1F] shrink-0" />
-          <b className="text-[#8A5A00] text-[14px]">Một phần</b>
+          <i className="inline-block w-[10px] h-[10px] rounded-[2px] mr-2 bg-[#E07B00] shrink-0" />
+          <b className="text-[#B35F00] text-[14px]">Một phần</b>
         </span>
       );
     }
     return (
       <span className="inline-flex items-center whitespace-nowrap">
-        <i className="inline-block w-[10px] h-[10px] rounded-[2px] mr-2 bg-[#B4281F] shrink-0" />
-        <b className="text-[#B4281F] text-[14px]">{sub.overallVerdict || 'Chưa đạt'}</b>
+        <i className="inline-block w-[10px] h-[10px] rounded-[2px] mr-2 bg-[#D32F2F] shrink-0" />
+        <b className="text-[#D32F2F] text-[14px]">{sub.overallVerdict || 'Chưa đạt'}</b>
       </span>
     );
   };
 
   return (
     <div
-      className="banner-editorial-page w-full text-[#1F1D1A] animate-in fade-in duration-150"
+      className="banner-editorial-page w-full text-[#18181B] animate-in fade-in duration-150"
       style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
     >
       {/* Header */}
       <div className="flex flex-wrap justify-between items-end gap-6 mb-6">
         <div>
-          <h1 className="text-[36px] font-bold tracking-tight text-[#1F1D1A] leading-tight">
+          <h1 className="text-[36px] font-bold tracking-tight text-[#18181B] leading-tight">
             Tổng quan
           </h1>
-          <p className="text-[15px] text-[#6B655C] mt-2 max-w-[600px]">
-            Việc cần xem hôm nay và các lớp của bạn.
+          <p className="text-[15px] text-[#52525B] mt-2 max-w-[600px]">
+            Việc cần xem hôm nay, các lớp dạy trực tiếp và khóa học của bạn.
           </p>
         </div>
 
@@ -239,31 +263,33 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
           <button
             type="button"
             onClick={() => onOpenProblemEditor('NEW')}
-            className="px-[18px] py-[9.5px] rounded-[8px] border-[1.5px] border-[#1F1D1A] text-[#1F1D1A] hover:bg-[#E9E2D3] text-[15px] font-semibold transition-colors cursor-pointer"
+            className="px-[18px] py-[9.5px] rounded-[8px] border-[1.5px] border-[#18181B] text-[#18181B] hover:bg-[#F4F4F5] text-[15px] font-semibold transition-colors cursor-pointer"
           >
             + Thêm bài
           </button>
           <button
             type="button"
             onClick={() => setIsCreateClassOpen(true)}
-            className="px-5 py-[11px] rounded-[8px] bg-[#B4281F] hover:bg-[#8F1F18] text-white text-[15px] font-semibold transition-colors cursor-pointer"
+            className="px-5 py-[11px] rounded-[8px] bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[15px] font-semibold transition-colors cursor-pointer"
           >
             + Tạo lớp
           </button>
         </div>
       </div>
 
-      {/* 3 chỉ số chính */}
-      <div className="flex flex-wrap gap-10 sm:gap-14 py-5 border-t-2 border-[#1F1D1A] border-b border-[#D9D2C3] mb-9">
+      {/* Dải chỉ số chính phẳng giữa đường kẻ 2px và 1px */}
+      <div className="flex flex-wrap gap-10 sm:gap-14 py-5 border-t-2 border-t-[#18181B] border-b border-b-[#D4D4D8] mb-9">
         <button
           type="button"
           onClick={() => onNavigateTab('admin_classes')}
           className="text-left group cursor-pointer"
         >
-          <div className="font-mono text-[34px] font-bold leading-none text-[#1F1D1A] group-hover:text-[#B4281F] transition-colors tabular-nums">
-            {classes.length}
+          <div className="font-mono text-[34px] font-bold leading-none text-[#18181B] group-hover:text-[#D32F2F] transition-colors tabular-nums">
+            {classes.length + selfStudyPackages.length}
           </div>
-          <div className="text-[14px] text-[#6B655C] mt-1.5">lớp đang mở</div>
+          <div className="text-[14px] text-[#52525B] mt-1.5">
+            {classes.length} lớp · {selfStudyPackages.length} khóa học
+          </div>
         </button>
 
         <button
@@ -272,10 +298,10 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
           className="text-left group cursor-pointer"
           title="Xem toàn bộ tài khoản học sinh trên hệ thống"
         >
-          <div className="font-mono text-[34px] font-bold leading-none text-[#1F1D1A] group-hover:text-[#B4281F] transition-colors tabular-nums">
+          <div className="font-mono text-[34px] font-bold leading-none text-[#18181B] group-hover:text-[#D32F2F] transition-colors tabular-nums">
             {studentAccountsCount}
           </div>
-          <div className="text-[14px] text-[#6B655C] mt-1.5">tài khoản học sinh</div>
+          <div className="text-[14px] text-[#52525B] mt-1.5">tài khoản học sinh</div>
         </button>
 
         <button
@@ -284,47 +310,121 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
           className="text-left group cursor-pointer"
           title="Xem toàn bộ lịch sử nộp bài"
         >
-          <div className="font-mono text-[34px] font-bold leading-none text-[#1F1D1A] group-hover:text-[#B4281F] transition-colors tabular-nums">
+          <div className="font-mono text-[34px] font-bold leading-none text-[#18181B] group-hover:text-[#D32F2F] transition-colors tabular-nums">
             {todaySubmissionsCount}
           </div>
-          <div className="text-[14px] text-[#6B655C] mt-1.5">lượt nộp hôm nay</div>
+          <div className="text-[14px] text-[#52525B] mt-1.5">lượt nộp hôm nay</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (selfStudyPackages.length > 0 && selfStudyPackages[0].pendingTransfers.length > 0) {
+              onOpenSelfStudyPackage?.(selfStudyPackages[0].id);
+            } else {
+              onNavigateTab('admin_classes');
+            }
+          }}
+          className="text-left group cursor-pointer"
+        >
+          <div
+            className={`font-mono text-[34px] font-bold leading-none tabular-nums ${totalUrgentTasks > 0 ? 'text-[#D32F2F]' : 'text-[#1B8A4B]'
+              }`}
+          >
+            {totalUrgentTasks}
+          </div>
+          <div className="text-[14px] text-[#52525B] mt-1.5">việc cần xử lý</div>
         </button>
       </div>
 
-      {/* Bố cục 2 cột chính: Trái (Cần chú ý + Nộp bài gần đây) | Phải (Lớp của bạn + Sắp tới) */}
+      {/* Bố cục 2 cột phẳng: Trái (Cần chú ý + Nộp bài gần đây) | Phải (Lớp & Khóa học + Kỳ thi sắp tới) */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-12 lg:gap-14 items-start">
         {/* CỘT TRÁI */}
         <div className="min-w-0">
           {/* 1. Cần chú ý */}
-          <h2 className="text-[20px] font-bold text-[#1F1D1A] mb-3">Cần chú ý</h2>
+          <h2 className="text-[20px] font-bold text-[#18181B] mb-3">Cần chú ý</h2>
 
-          <div className="border-b border-[#D9D2C3]">
-            {/* Cảnh báo yêu cầu duyệt vào lớp (nếu có) */}
+          <div className="border-b border-[#D4D4D8]">
+            {/* Cảnh báo từ Khóa học */}
+            {selfStudyPackages.map((pkg) => {
+              const pendingCk = pkg.pendingTransfers.length;
+              const pendingQ = pkg.questions.filter((q) => q.status === 'pending').length;
+              const pendingPause = pkg.pauseRequests.filter((r) => r.status === 'pending').length;
+              if (pendingCk === 0 && pendingQ === 0 && pendingPause === 0) return null;
+              const parts: string[] = [];
+              if (pendingCk > 0) parts.push(`${pendingCk} chờ xác nhận CK`);
+              if (pendingQ > 0) parts.push(`${pendingQ} câu hỏi chưa trả lời`);
+              if (pendingPause > 0) parts.push(`${pendingPause} đơn xin bảo lưu`);
+              return (
+                <div
+                  key={`pkg-${pkg.id}`}
+                  className="border-t border-[#D4D4D8] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]"
+                >
+                  <i className="inline-block w-[10px] h-[10px] rounded-[2px] bg-[#D32F2F]" />
+                  <span>
+                    <b>{pkg.shortName}:</b> {parts.join(' · ')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenSelfStudyPackage?.(pkg.id)}
+                    className="text-[#D32F2F] hover:text-[#B71C1C] font-semibold text-[14.5px] whitespace-nowrap cursor-pointer"
+                  >
+                    Mở khóa học →
+                  </button>
+                </div>
+              );
+            })}
+
+            {/* Yêu cầu chờ duyệt vào Bộ đề */}
+            {examSets.map((es) => {
+              const reqCount = (es.pendingRequests || []).length;
+              if (reqCount === 0) return null;
+              return (
+                <div
+                  key={`es-${es.id}`}
+                  className="border-t border-[#D4D4D8] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]"
+                >
+                  <i className="inline-block w-[10px] h-[10px] rounded-[2px] bg-[#D32F2F]" />
+                  <span>
+                    <b>{es.name}:</b> {reqCount} học sinh chờ duyệt vào bộ đề
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('admin_topics')}
+                    className="text-[#D32F2F] hover:text-[#B71C1C] font-semibold text-[14.5px] whitespace-nowrap cursor-pointer"
+                  >
+                    Mở bộ đề →
+                  </button>
+                </div>
+              );
+            })}
+
+            {/* Yêu cầu duyệt vào lớp thường */}
             {attentionPendingClasses.map((item) => (
               <div
                 key={`pending-${item.cls.id}`}
-                className="border-t border-[#D9D2C3] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]"
+                className="border-t border-[#D4D4D8] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]"
               >
-                <i className="inline-block w-[10px] h-[10px] rounded-[2px] bg-[#D69A1F]" />
+                <i className="inline-block w-[10px] h-[10px] rounded-[2px] bg-[#E07B00]" />
                 <span>
-                  <b>{item.pendingCount} yêu cầu</b> chờ duyệt vào lớp <b>{item.cls.className}</b>
+                  <b>{item.pendingCount} học sinh</b> chờ duyệt vào lớp <b>{item.cls.className}</b>
                 </span>
                 <button
                   type="button"
                   onClick={() => onOpenClass(item.cls.id, { tab: 'students' })}
-                  className="text-[#B4281F] hover:text-[#8F1F18] font-semibold text-[14.5px] whitespace-nowrap cursor-pointer"
+                  className="text-[#D32F2F] hover:text-[#B71C1C] font-semibold text-[14.5px] whitespace-nowrap cursor-pointer"
                 >
                   Duyệt ngay →
                 </button>
               </div>
             ))}
 
-            {/* Cảnh báo học sinh chưa có bài Full AC */}
+            {/* Học sinh chưa có Full AC */}
             {attentionZeroAcClass && (
-              <div className="border-t border-[#D9D2C3] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]">
-                <i className="inline-block w-[10px] h-[10px] rounded-[2px] bg-[#D69A1F]" />
+              <div className="border-t border-[#D4D4D8] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]">
+                <i className="inline-block w-[10px] h-[10px] rounded-[2px] bg-[#52525B]" />
                 <span>
-                  {attentionZeroAcClass.zeroAcCount} học sinh trong lớp{' '}
+                  <b>{attentionZeroAcClass.zeroAcCount} học sinh</b> lớp{' '}
                   <b>{attentionZeroAcClass.cls.className}</b> chưa có bài Full AC nào
                 </span>
                 <button
@@ -332,17 +432,17 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
                   onClick={() =>
                     onOpenClass(attentionZeroAcClass.cls.id, { tab: 'students', filterZeroAc: true })
                   }
-                  className="text-[#B4281F] hover:text-[#8F1F18] font-semibold text-[14.5px] whitespace-nowrap cursor-pointer"
+                  className="text-[#D32F2F] hover:text-[#B71C1C] font-semibold text-[14.5px] whitespace-nowrap cursor-pointer"
                 >
                   Xem học sinh →
                 </button>
               </div>
             )}
 
-            {/* Cảnh báo bài thiếu test trên Cloud */}
+            {/* Bài tập thiếu bộ test */}
             {missingTestProblems.length > 0 && (
-              <div className="border-t border-[#D9D2C3] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]">
-                <i className="inline-block w-[10px] h-[10px] rounded-[2px] bg-[#D69A1F]" />
+              <div className="border-t border-[#D4D4D8] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]">
+                <i className="inline-block w-[10px] h-[10px] rounded-[2px] bg-[#E07B00]" />
                 <span>
                   {missingTestProblems.length === 1 ? (
                     <>
@@ -362,27 +462,26 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
                       ? onOpenProblemEditor(missingTestProblems[0].id, 'test')
                       : onNavigateTab('admin_topics', { problemBankFilter: 'missing_tests' })
                   }
-                  className="text-[#B4281F] hover:text-[#8F1F18] font-semibold text-[14.5px] whitespace-nowrap cursor-pointer"
+                  className="text-[#D32F2F] hover:text-[#B71C1C] font-semibold text-[14.5px] whitespace-nowrap cursor-pointer"
                 >
                   Nạp test →
                 </button>
               </div>
             )}
 
-            {/* Trạng thái Máy chủ chấm VPS (cache 5 phút) */}
-            <div className="border-t border-[#D9D2C3] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]">
+            {/* Trạng thái Máy chủ chấm VPS */}
+            <div className="border-t border-[#D4D4D8] py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]">
               <i
-                className={`inline-block w-[10px] h-[10px] rounded-[2px] ${
-                  isCheckingVps
-                    ? 'bg-[#A39B8B]'
-                    : vpsHealth?.success
-                    ? 'bg-[#2F6B3F]'
-                    : 'bg-[#D69A1F]'
-                }`}
+                className={`inline-block w-[10px] h-[10px] rounded-[2px] ${isCheckingVps
+                  ? 'bg-[#A1A1AA]'
+                  : vpsHealth?.success
+                    ? 'bg-[#1B8A4B]'
+                    : 'bg-[#E07B00]'
+                  }`}
               />
               <span>
                 {isCheckingVps ? (
-                  <span className="text-[#6B655C]">Đang kiểm tra trạng thái máy chủ chấm VPS...</span>
+                  <span className="text-[#52525B]">Đang kiểm tra trạng thái máy chủ chấm VPS...</span>
                 ) : vpsHealth?.success ? (
                   <>
                     Máy chủ chấm hoạt động tốt, phản hồi{' '}
@@ -399,28 +498,30 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
                   type="button"
                   onClick={handleRecheckVps}
                   disabled={isCheckingVps}
-                  className="text-[13px] text-[#6B655C] hover:text-[#1F1D1A] underline underline-offset-3 cursor-pointer disabled:opacity-50"
+                  className="text-[13px] text-[#52525B] hover:text-[#18181B] underline underline-offset-3 cursor-pointer disabled:opacity-50"
                 >
                   Kiểm tra lại
                 </button>
-                <button
-                  type="button"
-                  onClick={onOpenServerConfig}
-                  className="text-[#B4281F] hover:text-[#8F1F18] font-semibold text-[14.5px] cursor-pointer"
-                >
-                  Cấu hình →
-                </button>
+                {isSuperAdmin && (
+                  <button
+                    type="button"
+                    onClick={onOpenServerConfig}
+                    className="text-[#D32F2F] hover:text-[#B71C1C] font-semibold text-[14.5px] cursor-pointer"
+                  >
+                    Cấu hình →
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
           {/* 2. Nộp bài gần đây */}
           <div className="flex items-baseline justify-between gap-4 mt-10 mb-3">
-            <h2 className="text-[20px] font-bold text-[#1F1D1A]">Nộp bài gần đây</h2>
+            <h2 className="text-[20px] font-bold text-[#18181B]">Nộp bài gần đây</h2>
             <button
               type="button"
               onClick={() => onNavigateTab('submissions')}
-              className="text-[13.5px] font-semibold text-[#B4281F] hover:text-[#8F1F18] hover:underline cursor-pointer"
+              className="text-[13.5px] font-semibold text-[#D32F2F] hover:text-[#B71C1C] hover:underline cursor-pointer"
             >
               Xem tất cả →
             </button>
@@ -428,7 +529,7 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
 
           <div className="overflow-x-auto">
             <div className="min-w-[520px]">
-              <div className="border-t-2 border-[#1F1D1A] py-2.5 grid grid-cols-[100px_1fr_1fr_120px] gap-4 items-center text-[13px] text-[#6B655C]">
+              <div className="border-t-2 border-[#18181B] py-2.5 grid grid-cols-[100px_1fr_1fr_120px] gap-4 items-center text-[13px] text-[#52525B]">
                 <span>Thời gian</span>
                 <span>Học sinh</span>
                 <span>Bài</span>
@@ -436,25 +537,25 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
               </div>
 
               {recentSubmissions.length === 0 ? (
-                <div className="border-t border-b border-[#D9D2C3] py-6 text-[14px] text-[#6B655C]">
+                <div className="border-t border-b border-[#D4D4D8] py-6 text-[14px] text-[#52525B]">
                   Chưa có lượt nộp bài nào trên hệ thống.
                 </div>
               ) : (
-                <div className="border-b border-[#D9D2C3]">
+                <div className="border-b border-[#D4D4D8]">
                   {recentSubmissions.map((sub) => (
                     <button
                       key={sub.id}
                       type="button"
                       onClick={() => handleOpenSubDetail(sub)}
-                      className="w-full text-left border-t border-[#D9D2C3] py-3.5 grid grid-cols-[100px_1fr_1fr_120px] gap-4 items-center hover:bg-black/[0.02] transition-colors cursor-pointer"
+                      className="fj-row-hover w-full text-left border-t border-[#D4D4D8] py-3.5 grid grid-cols-[100px_1fr_1fr_120px] gap-4 items-center cursor-pointer"
                     >
-                      <span className="font-mono text-[13px] text-[#6B655C] tabular-nums">
+                      <span className="font-mono text-[13px] text-[#52525B] tabular-nums">
                         {formatShortSubmissionTime(sub.submittedAt)}
                       </span>
-                      <span className="font-bold text-[15px] text-[#1F1D1A] truncate">
+                      <span className="font-semibold text-[14.5px] text-[#18181B] truncate">
                         {sub.userName || 'Học sinh'}
                       </span>
-                      <span className="font-mono text-[13px] text-[#1F1D1A] truncate">
+                      <span className="font-mono text-[13.5px] text-[#3F3F46] truncate">
                         {sub.problemCode}
                       </span>
                       <div>{renderVerdictCell(sub)}</div>
@@ -466,66 +567,94 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
           </div>
         </div>
 
-        {/* CỘT PHẢI: Lớp của bạn + Sắp tới */}
-        <aside className="min-w-0">
-          {/* Lớp của bạn */}
-          <div className="border-t-2 border-[#1F1D1A] pt-[18px]">
-            <h2 className="text-[20px] font-bold text-[#1F1D1A] mb-2">Lớp của bạn</h2>
+        {/* CỘT PHẢI: Lớp & Khóa học + Kỳ thi sắp tới */}
+        <aside className="min-w-0 space-y-10">
+          <section>
+            <div className="flex items-baseline justify-between gap-2 mb-3">
+              <h2 className="text-[20px] font-bold text-[#18181B]">Lớp &amp; Khóa học</h2>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('admin_classes')}
+                className="text-[13px] font-semibold text-[#52525B] hover:text-[#18181B] cursor-pointer"
+              >
+                Tất cả →
+              </button>
+            </div>
 
-            {classSummaries.length === 0 ? (
-              <div className="border-t border-[#D9D2C3] py-4 text-[14px] text-[#6B655C]">
+            {classSummaries.length === 0 && selfStudyPackages.length === 0 ? (
+              <div className="border-t-2 border-t-[#18181B] border-b border-b-[#D4D4D8] py-5 text-[14px] text-[#52525B]">
                 Chưa có lớp học nào. Bấm <b>+ Tạo lớp</b> để bắt đầu.
               </div>
             ) : (
-              <div>
-                {classSummaries.map(({ cls, studentCount, problemCount }) => (
-                  <div
-                    key={cls.id}
-                    className="border-t border-[#D9D2C3] py-3.5 grid grid-cols-[1fr_auto] gap-4 items-center"
+              <div className="border-t-2 border-t-[#18181B] border-b border-b-[#D4D4D8] divide-y divide-[#D4D4D8]">
+                {selfStudyPackages.map((pkg) => (
+                  <button
+                    key={pkg.id}
+                    type="button"
+                    onClick={() => onOpenSelfStudyPackage?.(pkg.id)}
+                    className="fj-row-hover w-full text-left py-3.5 flex items-center justify-between gap-3 cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-[15px] text-[#1F1D1A] truncate">
-                        {cls.className}
+                      <div className="font-bold text-[15px] text-[#18181B] truncate">
+                        {pkg.shortName}
                       </div>
-                      <div className="text-[14px] text-[#6B655C]">
-                        {studentCount > 0 ? `${studentCount} học sinh · ` : ''}
-                        {problemCount} bài
+                      <div className="text-[13px] text-[#52525B] mt-0.5">
+                        Khóa học · {pkg.learners.length} học viên
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onOpenClass(cls.id, { tab: 'students' })}
-                      className="text-[#B4281F] hover:text-[#8F1F18] font-semibold text-[14.5px] whitespace-nowrap cursor-pointer"
-                    >
-                      Vào lớp →
-                    </button>
-                  </div>
+                    <span className="text-[13.5px] font-semibold text-[#D32F2F] shrink-0">Mở →</span>
+                  </button>
+                ))}
+
+                {classSummaries.map(({ cls, studentCount, problemCount, pendingCount }) => (
+                  <button
+                    key={cls.id}
+                    type="button"
+                    onClick={() => onOpenClass(cls.id, { tab: 'students' })}
+                    className="fj-row-hover w-full text-left py-3.5 flex items-center justify-between gap-3 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-bold text-[15px] text-[#18181B] truncate">
+                          {cls.className}
+                        </span>
+                        {pendingCount > 0 && (
+                          <span className="text-[12px] font-semibold text-[#B35F00]">
+                            +{pendingCount} chờ duyệt
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[13px] text-[#52525B] mt-0.5">
+                        {studentCount} học sinh · {problemCount} bài
+                      </div>
+                    </div>
+                    <span className="text-[13.5px] font-semibold text-[#52525B] shrink-0">Mở →</span>
+                  </button>
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
-          {/* Sắp tới (Đếm ngược kỳ thi gần nhất) */}
-          <div className="border-t-2 border-[#1F1D1A] pt-[18px] mt-8">
-            <h2 className="text-[20px] font-bold text-[#1F1D1A] mb-2">Sắp tới</h2>
-
-            {upcomingExams.length === 0 ? (
-              <div className="border-t border-[#D9D2C3] py-3.5">
-                <div className="text-[14px] text-[#6B655C] mb-2">
-                  Chưa có kỳ thi nào đang đếm ngược.
-                </div>
+          <section>
+            <div className="flex items-baseline justify-between gap-2 mb-3">
+              <h2 className="text-[20px] font-bold text-[#18181B]">Sắp tới</h2>
+              {isSuperAdmin && onOpenAdminStudentHome && (
                 <button
                   type="button"
-                  onClick={() =>
-                    onNavigateTab('admin_student_home', { studentHomeSubTab: 'countdowns' })
-                  }
-                  className="text-[#B4281F] hover:text-[#8F1F18] font-semibold text-[14.5px] cursor-pointer"
+                  onClick={onOpenAdminStudentHome}
+                  className="text-[13px] font-semibold text-[#D32F2F] hover:underline cursor-pointer"
                 >
-                  Tạo đếm ngược kỳ thi →
+                  Quản lý
                 </button>
+              )}
+            </div>
+
+            {upcomingExams.length === 0 ? (
+              <div className="border-t-2 border-t-[#18181B] border-b border-b-[#D4D4D8] py-5 text-[14px] text-[#52525B]">
+                Chưa có kỳ thi nào đang đếm ngược trên trang chủ học sinh.
               </div>
             ) : (
-              <div>
+              <div className="border-t-2 border-t-[#18181B] border-b border-b-[#D4D4D8] divide-y divide-[#D4D4D8]">
                 {upcomingExams.map(({ exam, state }) => {
                   const dateFormatted = exam.examDate
                     ? exam.examDate.split('-').reverse().join('/')
@@ -534,29 +663,32 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
                     state.phase === 'ongoing'
                       ? 'Đang diễn ra'
                       : state.phase === 'today'
-                      ? 'Hôm nay thi'
-                      : `Còn ${state.days} ngày`;
+                        ? 'Hôm nay thi'
+                        : `Còn ${state.days} ngày`;
                   return (
-                    <div key={exam.id} className="border-t border-[#D9D2C3] py-3.5">
-                      <div className="font-bold text-[15px] text-[#1F1D1A]">{exam.title}</div>
-                      <div className="text-[14px] text-[#6B655C] mt-0.5 mb-2">
-                        {remainLabel} · {dateFormatted}
+                    <div key={exam.id} className="py-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[14.5px] text-[#18181B] truncate">
+                          {exam.title}
+                        </div>
+                        <div className="text-[13px] text-[#52525B] mt-0.5 font-mono">
+                          {dateFormatted}
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onNavigateTab('admin_student_home', { studentHomeSubTab: 'countdowns' })
-                        }
-                        className="text-[#B4281F] hover:text-[#8F1F18] font-semibold text-[14.5px] cursor-pointer"
+                      <span
+                        className={`text-[13px] font-semibold shrink-0 ${state.phase === 'today' || state.phase === 'ongoing'
+                          ? 'text-[#D32F2F]'
+                          : 'text-[#B35F00]'
+                          }`}
                       >
-                        Quản lý đếm ngược →
-                      </button>
+                        {remainLabel}
+                      </span>
                     </div>
                   );
                 })}
               </div>
             )}
-          </div>
+          </section>
         </aside>
       </div>
 
@@ -569,56 +701,56 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
           <form
             onSubmit={handleCreateClassSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-xl bg-[#FFFDF8] border border-[#D9D2C3] p-6 shadow-xl space-y-4 text-[#1F1D1A]"
+            className="w-full max-w-md rounded-xl bg-[#FFFFFF] border border-[#D4D4D8] p-6 shadow-xl space-y-4 text-[#18181B]"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-[20px] font-bold">Tạo lớp học mới</h3>
+            <div className="flex items-center justify-between pb-3 border-b border-[#D4D4D8]">
+              <h3 className="text-[19px] font-bold">Tạo lớp học mới</h3>
               <button
                 type="button"
                 onClick={() => setIsCreateClassOpen(false)}
-                className="p-1 text-[#6B655C] hover:text-[#1F1D1A] cursor-pointer"
+                className="p-1 text-[#52525B] hover:text-[#18181B] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-[14px] font-semibold mb-1.5">Tên lớp học</label>
+              <label className="block text-[13.5px] font-semibold mb-1.5">Tên lớp học</label>
               <input
                 type="text"
                 value={newClassName}
                 onChange={(e) => setNewClassName(e.target.value)}
                 placeholder="VD: CPP05, Đội tuyển HSG Tỉnh..."
                 autoFocus
-                className="w-full px-3 py-2.5 rounded-lg border border-[#D9D2C3] bg-[#FFFDF8] text-[14.5px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#D4D4D8] bg-[#FFFFFF] text-[14px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
               />
             </div>
 
             <div>
-              <label className="block text-[14px] font-semibold mb-1.5">
-                Mô tả ngắn <span className="font-normal text-[#6B655C]">(không bắt buộc)</span>
+              <label className="block text-[13.5px] font-semibold mb-1.5">
+                Mô tả ngắn <span className="font-normal text-[#52525B]">(không bắt buộc)</span>
               </label>
               <textarea
                 rows={2}
                 value={newClassDesc}
                 onChange={(e) => setNewClassDesc(e.target.value)}
                 placeholder="Giao đề, bài tập và chấm điểm chuẩn Themis cho học sinh của lớp."
-                className="w-full px-3 py-2 rounded-lg border border-[#D9D2C3] bg-[#FFFDF8] text-[14px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A] resize-none"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#D4D4D8] bg-[#FFFFFF] text-[14px] text-[#18181B] focus:outline-none focus:border-[#18181B] resize-none"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#D9D2C3]">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#D4D4D8]">
               <button
                 type="button"
                 onClick={() => setIsCreateClassOpen(false)}
-                className="px-4 py-2 text-[14px] font-semibold text-[#6B655C] hover:text-[#1F1D1A] cursor-pointer"
+                className="px-4 py-2 text-[14px] font-semibold text-[#52525B] hover:text-[#18181B] cursor-pointer"
               >
                 Hủy
               </button>
               <button
                 type="submit"
                 disabled={isCreatingClass}
-                className="px-5 py-2 rounded-lg bg-[#B4281F] hover:bg-[#8F1F18] text-white text-[14px] font-semibold cursor-pointer disabled:opacity-60"
+                className="px-5 py-2 rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[14px] font-semibold cursor-pointer disabled:opacity-60"
               >
                 {isCreatingClass ? 'Đang tạo...' : 'Tạo lớp'}
               </button>
@@ -634,17 +766,17 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
           onClick={() => setSelectedSub(null)}
         >
           <div
-            className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-xl bg-[#FFFDF8] border border-[#D9D2C3] shadow-2xl overflow-hidden text-[#1F1D1A]"
+            className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-xl bg-[#FFFFFF] border border-[#D4D4D8] shadow-2xl overflow-hidden text-[#18181B]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-[#D9D2C3] flex items-center justify-between gap-4 shrink-0">
+            <div className="px-6 py-4 border-b border-[#D4D4D8] flex items-center justify-between gap-4 shrink-0">
               <div className="min-w-0">
-                <div className="font-bold text-[17px] text-[#1F1D1A] truncate">
+                <div className="font-bold text-[17px] text-[#18181B] truncate">
                   {selectedSub.userName} · <span className="font-mono">{selectedSub.problemCode}</span>
                 </div>
-                <div className="text-[13px] text-[#6B655C] mt-0.5">
+                <div className="text-[13px] text-[#52525B] mt-0.5">
                   {formatShortSubmissionTime(selectedSub.submittedAt)} · Điểm:{' '}
-                  <b className="font-mono text-[#1F1D1A]">
+                  <b className="font-mono text-[#18181B]">
                     {selectedSub.totalPointsEarned}/{selectedSub.maxTotalPoints}
                   </b>{' '}
                   · {selectedSub.passedCount}/{selectedSub.totalTests} test
@@ -653,7 +785,7 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedSub(null)}
-                className="p-1.5 text-[#6B655C] hover:text-[#1F1D1A] cursor-pointer"
+                className="p-1.5 text-[#52525B] hover:text-[#18181B] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -661,7 +793,7 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
 
             <div className="flex-1 overflow-y-auto p-6 space-y-5">
               {isLoadingSubDetail ? (
-                <div className="py-10 text-center text-[14px] text-[#6B655C]">
+                <div className="py-10 text-center text-[14px] text-[#52525B]">
                   Đang tải mã nguồn và kết quả chấm chi tiết...
                 </div>
               ) : (
@@ -669,7 +801,7 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
                   {selectedSub.sourceCode && (
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-[13px] font-bold text-[#1F1D1A]">
+                        <span className="text-[13px] font-bold text-[#18181B]">
                           Mã nguồn ({selectedSub.language?.toUpperCase() || 'CPP'})
                         </span>
                         <button
@@ -679,13 +811,13 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
                             setCopiedCode(true);
                             setTimeout(() => setCopiedCode(false), 1800);
                           }}
-                          className="inline-flex items-center gap-1.5 text-[12.5px] text-[#6B655C] hover:text-[#1F1D1A] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-[12.5px] text-[#52525B] hover:text-[#18181B] cursor-pointer"
                         >
-                          {copiedCode ? <Check className="w-3.5 h-3.5 text-[#2F6B3F]" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedCode ? <Check className="w-3.5 h-3.5 text-[#1B8A4B]" /> : <Copy className="w-3.5 h-3.5" />}
                           <span>{copiedCode ? 'Đã sao chép' : 'Sao chép code'}</span>
                         </button>
                       </div>
-                      <pre className="p-4 rounded-lg bg-[#1F1D1A] text-[#F4F0E8] font-mono text-[12.5px] overflow-x-auto max-h-[260px]">
+                      <pre className="p-4 rounded-lg bg-[#18181B] text-[#FFFFFF] font-mono text-[12.5px] overflow-x-auto max-h-[260px]">
                         <code>{selectedSub.sourceCode}</code>
                       </pre>
                     </div>

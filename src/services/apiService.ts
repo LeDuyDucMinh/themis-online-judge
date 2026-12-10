@@ -276,7 +276,7 @@ function normalizeCountdownList(parsed: any[]): ExamCountdown[] {
     examDate: String(item.examDate || '2026-12-20'),
     examTime: String(item.examTime || '07:30'),
     bgType: item.bgType === 'image' ? 'image' : 'color',
-    bgColor: String(item.bgColor || '#1F1D1A'),
+    bgColor: String(item.bgColor || '#18181B'),
     bgImageUrl: typeof item.bgImageUrl === 'string' && item.bgImageUrl ? item.bgImageUrl : undefined,
     audienceClassId: item.audienceClassId ? String(item.audienceClassId) : 'ALL',
     expireBehavior:
@@ -585,7 +585,7 @@ export const apiService = {
                 id: c.id,
                 className: c.class_name || 'Lớp học',
                 description: c.description || '',
-                teacherId: normalizeOwnerEmail(owners.classes[c.id] || c.teacher_id),
+                teacherId: normalizeOwnerEmail(c.teacher_id || owners.classes[c.id]),
                 joinCode: c.join_code || '',
                 createdAt: c.created_at || new Date().toISOString(),
               }));
@@ -618,21 +618,42 @@ export const apiService = {
     if (!isSupabaseConfigured()) return;
     try {
       const targetUrl = `${ENV.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/classrooms?on_conflict=id`;
-      const res = await fetch(targetUrl, {
+      const baseBody = {
+        id: cls.id,
+        class_name: cls.className,
+        description: cls.description || '',
+        join_code: cls.joinCode || 'OXYZ',
+        updated_at: new Date().toISOString(),
+      };
+      const payloadWithTeacher = {
+        ...baseBody,
+        teacher_id: normalizeOwnerEmail(cls.teacherId),
+      };
+      let res = await fetch(targetUrl, {
         method: 'POST',
         headers: {
           ...this.getAntiCacheHeaders(),
           'Content-Type': 'application/json',
           Prefer: 'resolution=merge-duplicates',
         },
-        body: JSON.stringify({
-          id: cls.id,
-          class_name: cls.className,
-          description: cls.description || '',
-          join_code: cls.joinCode || 'OXYZ',
-          updated_at: new Date().toISOString(),
-        }),
+        body: JSON.stringify(payloadWithTeacher),
       });
+      if (!res.ok && res.status === 400) {
+        const detail = await res.text();
+        if (detail.toLowerCase().includes('teacher_id')) {
+          res = await fetch(targetUrl, {
+            method: 'POST',
+            headers: {
+              ...this.getAntiCacheHeaders(),
+              'Content-Type': 'application/json',
+              Prefer: 'resolution=merge-duplicates',
+            },
+            body: JSON.stringify(baseBody),
+          });
+        } else {
+          throw new Error(`Lỗi lưu lớp học (${res.status}): ${detail.slice(0, 150)}`);
+        }
+      }
       if (!res.ok) {
         const detail = await res.text();
         throw new Error(`Lỗi lưu lớp học (${res.status}): ${detail.slice(0, 150)}`);
@@ -933,7 +954,13 @@ export const apiService = {
                 username: email,
                 email,
                 password: prev?.password || '',
-                role: p.role ? ((p.role === 'admin' || p.role === 'teacher') ? p.role : 'student') : (rolesMap[email] || prev?.role || 'student'),
+                role: (() => {
+                  const rawRole = String(p.role || '').trim().toLowerCase();
+                  if (rawRole === 'admin' || rawRole === 'super_admin' || rawRole === 'superadmin') return 'admin' as const;
+                  if (rawRole === 'teacher' || rawRole === 'giao_vien' || rawRole === 'giaovien') return 'teacher' as const;
+                  if (rawRole === 'student') return 'student' as const;
+                  return rolesMap[email] || prev?.role || 'student';
+                })(),
                 createdAt: prev?.createdAt || p.created_at || new Date().toISOString(),
               });
             });

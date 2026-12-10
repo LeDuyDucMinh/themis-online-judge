@@ -74,14 +74,14 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
     const displayTotal = Math.max(totalTestsToRun || 0, currentRunningIndex, 1);
     const percent = isPendingQueue ? 15 : (displayTotal > 0 ? Math.round((currentRunningIndex / displayTotal) * 100) : 50);
     return (
-      <div style={{ padding: '24px', background: '#FFFDF8', border: '1px solid #D9D2C3', borderRadius: 8, marginTop: 16 }}>
+      <div style={{ padding: '24px', background: '#FFFFFF', border: '1px solid #D4D4D8', borderRadius: 8, marginTop: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <b style={{ color: '#B4281F', fontSize: 16 }}>
+          <b style={{ color: '#D32F2F', fontSize: 16 }}>
             {isPendingQueue
               ? 'Đã tiếp nhận bài nộp · Đang trong hàng đợi máy chấm...'
               : `Đang chấm bài theo cơ chế Themis... (Test #${currentRunningIndex} / ${displayTotal})`}
           </b>
-          <span className="fj-mono" style={{ fontSize: 14, fontWeight: 700, color: '#B4281F' }}>
+          <span className="fj-mono" style={{ fontSize: 14, fontWeight: 700, color: '#D32F2F' }}>
             {isPendingQueue ? 'Đang xếp hàng' : `${percent}% Hoàn tất`}
           </span>
         </div>
@@ -94,11 +94,11 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
 
   if (!submission) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: 24, padding: '20px 24px', border: '1.5px dashed #BDB5A3', borderRadius: 8, background: '#FFFDF8' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: 24, padding: '20px 24px', border: '1.5px dashed #BDB5A3', borderRadius: 8, background: '#FFFFFF' }}>
         <svg viewBox="60 14 230 210" width="96" height="88" aria-hidden="true">
           <g transform="rotate(-3 175 119)">
-            <rect x="70" y="24" width="210" height="190" rx="6" fill="#FFFDF8" stroke="#1F1D1A" strokeWidth="5"></rect>
-            <path d="M94 62h60M110 86h90M110 110h50M94 134h70M110 158h100" stroke="#1F1D1A" strokeWidth="5" strokeLinecap="round" fill="none"></path>
+            <rect x="70" y="24" width="210" height="190" rx="6" fill="#FFFFFF" stroke="#18181B" strokeWidth="5"></rect>
+            <path d="M94 62h60M110 86h90M110 110h50M94 134h70M110 158h100" stroke="#18181B" strokeWidth="5" strokeLinecap="round" fill="none"></path>
           </g>
         </svg>
         <div>
@@ -154,7 +154,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
   };
 
   return (
-    <div style={{ marginTop: 32, color: '#1F1D1A' }}>
+    <div style={{ marginTop: 32, color: '#18181B' }}>
       {/* Tiêu đề Kết quả chấm */}
       <h2 style={{ fontSize: 32, fontWeight: 700, margin: '0 0 24px', letterSpacing: '-0.02em' }}>
         Kết quả chấm · {problemCode}
@@ -166,7 +166,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
           display: 'grid',
           gridTemplateColumns: '270px 1fr',
           gap: 48,
-          borderTop: '2px solid #1F1D1A',
+          borderTop: '2px solid #18181B',
           paddingTop: 24,
           alignItems: 'start',
         }}
@@ -186,7 +186,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                 <path
                   d="M 18 37 C 16 16, 52 10, 88 10 C 130 10, 158 18, 156 38 C 154 58, 122 66, 80 66 C 36 66, 14 54, 18 37"
                   fill="none"
-                  stroke="#B4281F"
+                  stroke="#D32F2F"
                   strokeWidth="2.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -195,7 +195,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                   x="85"
                   y="47"
                   textAnchor="middle"
-                  fill="#B4281F"
+                  fill="#D32F2F"
                   fontSize="28"
                   fontWeight="700"
                   fontFamily="'Be Vietnam Pro', sans-serif"
@@ -209,11 +209,11 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
           {/* Chữ nhận xét dưới con dấu điểm */}
           <div style={{ margin: '2px 0 20px' }}>
             {isFullAC ? (
-              <p style={{ color: '#B4281F', fontWeight: 700, fontSize: 16, margin: 0, fontStyle: 'italic' }}>
+              <p style={{ color: '#D32F2F', fontWeight: 700, fontSize: 16, margin: 0, fontStyle: 'italic' }}>
                 Đạt điểm tối đa!
               </p>
             ) : isZero ? (
-              <p style={{ color: '#B4281F', fontWeight: 700, fontSize: 15, margin: 0 }}>
+              <p style={{ color: '#D32F2F', fontWeight: 700, fontSize: 15, margin: 0 }}>
                 Chưa đạt điểm!
               </p>
             ) : (
@@ -225,27 +225,27 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
 
           {/* Bảng Metadata thông tin chi tiết */}
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #D9D2C3', fontSize: 13 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #D4D4D8', fontSize: 13 }}>
               <span className="fj-m">Bài tập</span>
               <b className="fj-mono">{problemCode}</b>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #D9D2C3', fontSize: 13 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #D4D4D8', fontSize: 13 }}>
               <span className="fj-m">Ngôn ngữ</span>
               <b className="fj-mono">{formatLanguage(submission.language)}</b>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #D9D2C3', fontSize: 13 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #D4D4D8', fontSize: 13 }}>
               <span className="fj-m">Nộp lúc</span>
               <span className="fj-mono">{formatDate(submission.submittedAt)}</span>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #D9D2C3', fontSize: 13 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #D4D4D8', fontSize: 13 }}>
               <span className="fj-m">Thời gian chạy</span>
               <span className="fj-mono">{formatTime(submission.executionTime)}s</span>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #D9D2C3', fontSize: 13 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #D4D4D8', fontSize: 13 }}>
               <span className="fj-m">Số test đúng</span>
               <b className="fj-mono">{submission.passedCount} / {submission.totalTests}</b>
             </div>
@@ -273,13 +273,13 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      background: isPassed ? '#2F6B3F' : '#B4281F',
+                      background: isPassed ? '#1B8A4B' : '#D32F2F',
                       color: '#ffffff',
                       borderRadius: 4,
                       fontSize: 11,
                       fontWeight: 700,
                       cursor: 'pointer',
-                      border: isCurrentExpanded ? '2px solid #1F1D1A' : 'none',
+                      border: isCurrentExpanded ? '2px solid #18181B' : 'none',
                       outline: 'none',
                     }}
                     className="fj-mono"
@@ -306,7 +306,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
               gridTemplateColumns: '90px 110px 100px 90px 1fr 50px',
               gap: 8,
               alignItems: 'center',
-              borderTop: '2px solid #1F1D1A',
+              borderTop: '2px solid #18181B',
               padding: '10px 0',
               fontSize: 13,
             }}
@@ -328,7 +328,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
             const testNumStr = String(idx + 1).padStart(2, '0');
 
             return (
-              <div key={testKey} style={{ borderTop: '1px solid #D9D2C3' }}>
+              <div key={testKey} style={{ borderTop: '1px solid #D4D4D8' }}>
                 <div
                   style={{
                     display: 'grid',
@@ -346,11 +346,11 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                   {/* Trạng thái kết quả */}
                   <div>
                     {isPassed ? (
-                      <b style={{ color: '#2F6B3F' }}>
+                      <b style={{ color: '#1B8A4B' }}>
                         Đúng <span style={{ fontSize: 11 }}>AC</span>
                       </b>
                     ) : test.verdict === 'WA' ? (
-                      <b style={{ color: '#B4281F' }}>
+                      <b style={{ color: '#D32F2F' }}>
                         Sai <span style={{ fontSize: 11 }}>WA</span>
                       </b>
                     ) : test.verdict === 'TLE' ? (
@@ -358,7 +358,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                         Quá giờ <span style={{ fontSize: 11 }}>TLE</span>
                       </b>
                     ) : test.verdict === 'CE' ? (
-                      <b style={{ color: '#6B655C' }}>
+                      <b style={{ color: '#52525B' }}>
                         Biên dịch <span style={{ fontSize: 11 }}>CE</span>
                       </b>
                     ) : (
@@ -378,7 +378,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#B4281F',
+                      color: '#D32F2F',
                       fontWeight: 600,
                       cursor: 'pointer',
                       textAlign: 'right',
@@ -394,8 +394,8 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                 {isExpanded && (
                   <div
                     style={{
-                      background: '#FFFDF8',
-                      border: '1px solid #D9D2C3',
+                      background: '#FFFFFF',
+                      border: '1px solid #D4D4D8',
                       borderRadius: 8,
                       padding: 16,
                       marginBottom: 12,
@@ -404,7 +404,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                   >
                     {canViewDetails ? (
                       test.verdict === 'CE' ? (
-                        <div style={{ color: '#B4281F', fontSize: 12.5, whiteSpace: 'pre-wrap' }} className="fj-mono">
+                        <div style={{ color: '#D32F2F', fontSize: 12.5, whiteSpace: 'pre-wrap' }} className="fj-mono">
                           {submission.compilationMessage || test.errorMessage || 'Chương trình gặp lỗi biên dịch (Compilation Error).'}
                         </div>
                       ) : !(test as any).input && !test.actualOutput && !test.expectedOutput ? (
@@ -425,7 +425,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleCopy((test as any).input || '', `in-${idx}`)}
-                                style={{ background: 'none', border: 'none', color: '#B4281F', fontSize: 11, cursor: 'pointer', fontWeight: 600 }}
+                                style={{ background: 'none', border: 'none', color: '#D32F2F', fontSize: 11, cursor: 'pointer', fontWeight: 600 }}
                               >
                                 {copiedKey === `in-${idx}` ? 'Đã chép!' : 'Copy'}
                               </button>
@@ -434,7 +434,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                           <pre
                             className="fj-mono"
                             style={{
-                              background: '#F4F0E8',
+                              background: '#FFFFFF',
                               padding: 10,
                               borderRadius: 6,
                               fontSize: 12,
@@ -456,7 +456,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleCopy(test.actualOutput || '', `act-${idx}`)}
-                                style={{ background: 'none', border: 'none', color: '#B4281F', fontSize: 11, cursor: 'pointer', fontWeight: 600 }}
+                                style={{ background: 'none', border: 'none', color: '#D32F2F', fontSize: 11, cursor: 'pointer', fontWeight: 600 }}
                               >
                                 {copiedKey === `act-${idx}` ? 'Đã chép!' : 'Copy'}
                               </button>
@@ -465,7 +465,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                           <pre
                             className="fj-mono"
                             style={{
-                              background: '#F4F0E8',
+                              background: '#FFFFFF',
                               padding: 10,
                               borderRadius: 6,
                               fontSize: 12,
@@ -473,7 +473,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                               maxHeight: 180,
                               overflowY: 'auto',
                               whiteSpace: 'pre-wrap',
-                              color: isPassed ? '#2F6B3F' : '#B4281F',
+                              color: isPassed ? '#1B8A4B' : '#D32F2F',
                             }}
                           >
                             {test.actualOutput || '(Không có kết quả trả về)'}
@@ -482,14 +482,14 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
 
                         {/* Đáp án mẫu nếu có */}
                         {test.expectedOutput && (
-                          <div style={{ gridColumn: '1 / -1', borderTop: '1px dashed #D9D2C3', paddingTop: 10, marginTop: 4 }}>
+                          <div style={{ gridColumn: '1 / -1', borderTop: '1px dashed #D4D4D8', paddingTop: 10, marginTop: 4 }}>
                             <span className="fj-m" style={{ fontWeight: 600, fontSize: 12, display: 'block', marginBottom: 4 }}>
                               Đáp án đúng (Expected Output):
                             </span>
                             <pre
                               className="fj-mono"
                               style={{
-                                background: '#F4F0E8',
+                                background: '#FFFFFF',
                                 padding: 10,
                                 borderRadius: 6,
                                 fontSize: 12,
@@ -497,7 +497,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
                                 maxHeight: 140,
                                 overflowY: 'auto',
                                 whiteSpace: 'pre-wrap',
-                                color: '#2F6B3F',
+                                color: '#1B8A4B',
                               }}
                             >
                               {test.expectedOutput}
@@ -507,7 +507,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
 
                         {/* Thông báo lỗi nếu có */}
                         {test.errorMessage && (
-                          <div style={{ gridColumn: '1 / -1', color: '#B4281F', fontSize: 12, paddingTop: 4 }}>
+                          <div style={{ gridColumn: '1 / -1', color: '#D32F2F', fontSize: 12, paddingTop: 4 }}>
                             <b>Chi tiết lỗi: </b> {test.errorMessage}
                           </div>
                         )}
@@ -527,7 +527,7 @@ export const ThemisGradingTable: React.FC<ThemisGradingTableProps> = ({
           {/* Dòng Tổng điểm ở dưới cùng */}
           <div
             style={{
-              borderTop: '2px solid #1F1D1A',
+              borderTop: '2px solid #18181B',
               paddingTop: 16,
               marginTop: 6,
               display: 'flex',

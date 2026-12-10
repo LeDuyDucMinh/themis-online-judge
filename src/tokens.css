@@ -87,6 +87,37 @@ html[data-theme="dark"] {
   --z-toast: 500;
   --z-tooltip: 600;
   --rule-hair: 1px;
+
+  /* FAMINH Red · White · Charcoal palette (PA-A) */
+  --fj-paper: #F5F5F7;
+  --fj-card: #FFFFFF;
+  --fj-subtle: #EFEFF2;
+  --fj-ink: #18181B;
+  --fj-muted: #52525B;
+  --fj-rule: #D4D4D8;
+  --fj-rule-soft: #E4E4E7;
+  --fj-track: #E4E4E7;
+  --fj-accent: #D32F2F;
+  --fj-accent-hover: #B71C1C;
+  --fj-accent-soft: #FDECEC;
+  --fj-accent-ink: #FFFFFF;
+  --fj-banner-ink: #FFFFFF;
+  --fj-banner-muted: #D4D4D8;
+  --fj-banner-dot: rgba(255, 255, 255, 0.42);
+  --fj-banner-ctrl-bg: rgba(24, 24, 27, 0.72);
+  --fj-banner-ctrl-hover: rgba(24, 24, 27, 0.9);
+  --fj-success: #1B8A4B;
+  --fj-success-soft: #E6F4EC;
+  --fj-amber: #B35F00;
+  --fj-amber-soft: #FFF1DC;
+  --fj-amber-card: #FFF8EC;
+  --fj-amber-border: #F2C98A;
+  --fj-code-bg: #1F1F23;
+  --fj-code-ink: #E4E4E7;
+  --fj-code-border: #3F3F46;
+  --fj-highlight: #FDECEC;
+  --fj-row-hover: #F4F4F6;
+  --fj-focus: #D32F2F;
 }
 
 @media (prefers-reduced-motion: reduce) {

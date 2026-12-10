@@ -19,18 +19,18 @@ export const StudentHomeManager: React.FC<StudentHomeManagerProps> = ({
 
   return (
     <div
-      className="banner-editorial-page w-full space-y-6 text-[#1F1D1A] animate-in fade-in duration-150"
+      className="banner-editorial-page w-full space-y-6 text-[#18181B] animate-in fade-in duration-150"
       style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
     >
       {/* Thanh tab gộp Banner trang chủ + Đếm ngược kỳ thi */}
-      <div className="flex items-center gap-7 border-b border-[#D9D2C3]">
+      <div className="flex items-center gap-7 border-b border-[#D4D4D8]">
         <button
           type="button"
           onClick={() => setSubTab('banners')}
           className={`pb-3 text-[15px] whitespace-nowrap border-b-2 -mb-[1px] transition-colors cursor-pointer ${
             subTab === 'banners'
-              ? 'border-[#B4281F] text-[#1F1D1A] font-semibold'
-              : 'border-transparent text-[#6B655C] hover:text-[#1F1D1A] font-medium'
+              ? 'border-[#D32F2F] text-[#18181B] font-semibold'
+              : 'border-transparent text-[#52525B] hover:text-[#18181B] font-medium'
           }`}
         >
           Banner trang chủ ({homeBanners.length})
@@ -41,8 +41,8 @@ export const StudentHomeManager: React.FC<StudentHomeManagerProps> = ({
           onClick={() => setSubTab('countdowns')}
           className={`pb-3 text-[15px] whitespace-nowrap border-b-2 -mb-[1px] transition-colors cursor-pointer ${
             subTab === 'countdowns'
-              ? 'border-[#B4281F] text-[#1F1D1A] font-semibold'
-              : 'border-transparent text-[#6B655C] hover:text-[#1F1D1A] font-medium'
+              ? 'border-[#D32F2F] text-[#18181B] font-semibold'
+              : 'border-transparent text-[#52525B] hover:text-[#18181B] font-medium'
           }`}
         >
           Đếm ngược kỳ thi ({examCountdowns.length})

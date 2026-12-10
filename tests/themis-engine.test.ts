@@ -15,7 +15,15 @@ import {
   storageService,
   resolveStudentFullName,
 } from '../src/services/storageService.ts';
-import type { Problem, Submission, StudentUser } from '../src/types/judge.ts';
+import {
+  isTopicAssignedToClass,
+  mergeTeacherTopicClassIds,
+  type Problem,
+  type Submission,
+  type StudentUser,
+  type Topic,
+  type Classroom,
+} from '../src/types/judge.ts';
 
 // Setup mock localStorage and sessionStorage for Node.js environment
 const createMockStorage = () => {
@@ -815,6 +823,64 @@ OUTPUT:
 
     const isVisibleToStudent = matchId || matchUser || matchEmail || matchName || matchCustom;
     assert.equal(isVisibleToStudent, true, 'Bai nop phai luon hien thi trong man lich su nop bai cua hoc sinh sau khi doi ten');
+  });
+
+  console.log('\n[NHOM 6] CO LAP LOP HOC GIUA CAC GIAO VIEN & KHO BAI CHUNG');
+
+  await runTest('isTopicAssignedToClass: ALL chi ap dung cho lop cua cung giao vien, gan dich danh hoat dong xuyen giao vien', () => {
+    const clsA: Classroom = {
+      id: 'cls_a1',
+      className: 'Lop A1',
+      description: '',
+      teacherId: 'teacher.a@gmail.com',
+      joinCode: 'AAAA11',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const clsB: Classroom = {
+      id: 'cls_b1',
+      className: 'Lop B1',
+      description: '',
+      teacherId: 'teacher.b@gmail.com',
+      joinCode: 'BBBB11',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const topicAllOfA: Topic = {
+      id: 't_1',
+      name: 'Mang 1 chieu',
+      order: 1,
+      classId: 'ALL',
+      classIds: ['ALL'],
+      teacherId: 'teacher.a@gmail.com',
+    };
+    assert.equal(isTopicAssignedToClass(topicAllOfA, clsA.id, clsA), true, 'ALL phai hien thi o lop cung giao vien A');
+    assert.equal(isTopicAssignedToClass(topicAllOfA, clsB.id, clsB), false, 'ALL cua giao vien A khong duoc tu dong gan vao lop giao vien B');
+
+    const sharedTopicWithB: Topic = {
+      ...topicAllOfA,
+      classIds: ['ALL', clsB.id],
+    };
+    assert.equal(isTopicAssignedToClass(sharedTopicWithB, clsB.id, clsB), true, 'Gan dich danh cls_b1 phai hien thi o lop giao vien B');
+  });
+
+  await runTest('mergeTeacherTopicClassIds: Bao toan lop va ALL cua giao vien khac khi sua chu de dung chung', () => {
+    const mergedWhenBAdds = mergeTeacherTopicClassIds(
+      ['ALL', 'cls_a1'],
+      ['cls_b1', 'cls_b2'],
+      ['cls_b1'],
+      false
+    );
+    assert.equal(mergedWhenBAdds.includes('ALL'), true, 'Phai giu ALL cua chu so huu goc');
+    assert.equal(mergedWhenBAdds.includes('cls_a1'), true, 'Phai giu lop cua giao vien khac');
+    assert.equal(mergedWhenBAdds.includes('cls_b1'), true, 'Phai them lop cua giao vien B');
+    assert.equal(mergedWhenBAdds.includes('cls_b2'), false, 'Khong them lop B chua chon');
+
+    const mergedWhenBRemoves = mergeTeacherTopicClassIds(
+      ['ALL', 'cls_a1', 'cls_b1'],
+      ['cls_b1', 'cls_b2'],
+      [],
+      false
+    );
+    assert.deepEqual(mergedWhenBRemoves, ['ALL', 'cls_a1'], 'Bo chon lop B khong duoc xoa lop A hay ALL');
   });
 
   console.log('\n====================================================');

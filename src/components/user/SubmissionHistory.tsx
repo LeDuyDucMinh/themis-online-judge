@@ -499,22 +499,22 @@ export const SubmissionHistory: React.FC = () => {
   };
 
   const getPillBg = (sub: Submission) => {
-    if (isSubFullAc(sub)) return '#2F6B3F';
+    if (isSubFullAc(sub)) return '#1B8A4B';
     if (sub.totalPointsEarned > 0 || (sub.passedCount && sub.passedCount > 0)) return '#D97706';
-    return '#B4281F';
+    return '#D32F2F';
   };
 
   const renderStudentVerdict = (sub: Submission) => {
     if (isSubFullAc(sub)) {
       return (
-        <span className="text-[#2F6B3F] font-semibold text-[13px] flex items-center gap-1.5 whitespace-nowrap">
+        <span className="text-[#1B8A4B] font-semibold text-[13px] flex items-center gap-1.5 whitespace-nowrap">
           <span className="text-[10px] leading-none">■</span> Full AC
         </span>
       );
     }
     if (sub.overallVerdict === 'CE') {
       return (
-        <span className="text-[#6B655C] font-semibold text-[13px] flex items-center gap-1.5 whitespace-nowrap">
+        <span className="text-[#52525B] font-semibold text-[13px] flex items-center gap-1.5 whitespace-nowrap">
           <span className="text-[10px] leading-none">■</span> Lỗi biên dịch (CE)
         </span>
       );
@@ -548,7 +548,7 @@ export const SubmissionHistory: React.FC = () => {
       );
     }
     return (
-      <span className="text-[#B4281F] font-semibold text-[13px] flex items-center gap-1.5 whitespace-nowrap">
+      <span className="text-[#D32F2F] font-semibold text-[13px] flex items-center gap-1.5 whitespace-nowrap">
         <span className="text-[10px] leading-none">■</span> Sai kết quả (WA)
       </span>
     );
@@ -563,31 +563,31 @@ export const SubmissionHistory: React.FC = () => {
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="bg-[#FAF7EE] border border-[#D9D2C3] rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden relative shadow-2xl"
+          className="bg-[#FAFAFA] border border-[#D4D4D8] rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden relative shadow-2xl"
         >
           {/* Header Modal */}
-          <div className="shrink-0 px-6 py-4 border-b border-[#D9D2C3] bg-[#FAF7EE] flex items-start justify-between gap-4">
+          <div className="shrink-0 px-6 py-4 border-b border-[#D4D4D8] bg-[#FAFAFA] flex items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1">
-                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#F3DFD8] text-[#B4281F] border border-[#B4281F]/20">
+                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#FDECEC] text-[#D32F2F] border border-[#D32F2F]/20">
                   Mã bài: {displayCode}
                 </span>
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-white text-[#1F1D1A] border border-[#D9D2C3]">
+                <span className="font-mono text-xs px-2 py-0.5 rounded bg-white text-[#18181B] border border-[#D4D4D8]">
                   {formatLanguageShort(selectedSub.language)}
                 </span>
                 {activeTopic && (
-                  <span className="text-xs text-[#6B655C]">
+                  <span className="text-xs text-[#52525B]">
                     • Chủ đề: {activeTopic.name}
                   </span>
                 )}
               </div>
-              <h3 className="text-xl font-bold text-[#1F1D1A] tracking-tight">
+              <h3 className="text-xl font-bold text-[#18181B] tracking-tight">
                 {displayTitle}
               </h3>
             </div>
             <button
               onClick={() => setSelectedSub(null)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D9D2C3] bg-white hover:bg-[#B4281F] hover:text-white text-[#1F1D1A] transition-colors cursor-pointer text-xs font-semibold"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D4D4D8] bg-white hover:bg-[#D32F2F] hover:text-white text-[#18181B] transition-colors cursor-pointer text-xs font-semibold"
             >
               <span>Đóng</span>
               <X className="w-4 h-4" />
@@ -604,10 +604,10 @@ export const SubmissionHistory: React.FC = () => {
             </div>
 
             {/* Source code */}
-            <div className="w-full border-t border-[#D9D2C3] pt-5">
+            <div className="w-full border-t border-[#D4D4D8] pt-5">
               <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F1D1A] flex items-center gap-2">
-                  <Code2 className="w-4 h-4 text-[#B4281F]" /> Mã nguồn đã nộp ({formatLanguageShort(selectedSub.language)}):
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#18181B] flex items-center gap-2">
+                  <Code2 className="w-4 h-4 text-[#D32F2F]" /> Mã nguồn đã nộp ({formatLanguageShort(selectedSub.language)}):
                 </h4>
                 <button
                   type="button"
@@ -618,14 +618,14 @@ export const SubmissionHistory: React.FC = () => {
                         : String(selectedSub.sourceCode || '')
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border border-[#D9D2C3] bg-white hover:bg-[#F4EFE6] text-[#1F1D1A] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border border-[#D4D4D8] bg-white hover:bg-[#F4F4F5] text-[#18181B] transition-colors cursor-pointer"
                 >
                   {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedCode ? 'Đã chép' : 'Sao chép code'}</span>
                 </button>
               </div>
               <pre
-                className="p-4 bg-[#1F1D1A] rounded-xl text-emerald-400 font-mono text-xs sm:text-sm overflow-x-auto max-h-80 border border-[#3E3A33] leading-relaxed select-text"
+                className="p-4 bg-[#18181B] rounded-xl text-emerald-400 font-mono text-xs sm:text-sm overflow-x-auto max-h-80 border border-[#3E3A33] leading-relaxed select-text"
                 style={{
                   fontFamily: "'JetBrains Mono', 'Consolas', 'Courier New', monospace",
                   whiteSpace: 'pre',
@@ -653,24 +653,24 @@ export const SubmissionHistory: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h1
-              className="text-3xl md:text-4xl font-bold text-[#1F1D1A] tracking-tight"
+              className="text-3xl md:text-4xl font-bold text-[#18181B] tracking-tight"
               style={{ fontFamily: "'Be Vietnam Pro', serif" }}
             >
               Lịch sử nộp bài
             </h1>
-            <p className="text-sm text-[#6B655C] mt-1">
+            <p className="text-sm text-[#52525B] mt-1">
               Kết quả chấm của các lượt nộp gần đây nhất.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-[13px] text-[#6B655C] whitespace-nowrap">
+            <span className="text-[13px] text-[#52525B] whitespace-nowrap">
               {displayLimit} lượt nộp gần nhất
             </span>
             <select
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
-              className="px-3 py-1.5 bg-[#FAF7EE] border border-[#D9D2C3] rounded text-[13px] font-sans font-medium text-[#1F1D1A] outline-none cursor-pointer hover:border-[#1F1D1A] transition-colors"
+              className="px-3 py-1.5 bg-[#FAFAFA] border border-[#D4D4D8] rounded text-[13px] font-sans font-medium text-[#18181B] outline-none cursor-pointer hover:border-[#18181B] transition-colors"
             >
               <option value="ALL">Tất cả lớp ({availableClasses.length})</option>
               {availableClasses.map((c) => (
@@ -696,7 +696,7 @@ export const SubmissionHistory: React.FC = () => {
                 />
               ))}
             </div>
-            <span className="text-[13px] text-[#6B655C]">
+            <span className="text-[13px] text-[#52525B]">
               {recent10Submissions.length} lượt gần nhất: {recent10FullAcCount} Full AC
               {recent10NotFullCount > 0 ? `, ${recent10NotFullCount} chưa đạt điểm tối đa` : ''}
             </span>
@@ -705,8 +705,8 @@ export const SubmissionHistory: React.FC = () => {
 
         {/* Table or Empty state */}
         {displayedSubmissions.length === 0 ? (
-          <div className="border-t-2 border-[#1F1D1A] pt-12 pb-16 text-center text-[#6B655C]">
-            <p className="text-lg font-bold text-[#1F1D1A]">Chưa có lượt nộp bài nào</p>
+          <div className="border-t-2 border-[#18181B] pt-12 pb-16 text-center text-[#52525B]">
+            <p className="text-lg font-bold text-[#18181B]">Chưa có lượt nộp bài nào</p>
             <p className="text-sm mt-1">
               Hãy chọn một bài tập bất kỳ và thử nộp bài để trải nghiệm hệ thống chấm Themis!
             </p>
@@ -715,7 +715,7 @@ export const SubmissionHistory: React.FC = () => {
           <div className="overflow-x-auto">
             <div className="min-w-[760px]">
               {/* Table Column Headers */}
-              <div className="border-t-2 border-[#1F1D1A] py-2.5 grid grid-cols-[100px_180px_80px_180px_90px_120px_1fr] items-center gap-3 text-[12px] text-[#6B655C] font-medium">
+              <div className="border-t-2 border-[#18181B] py-2.5 grid grid-cols-[100px_180px_80px_180px_90px_120px_1fr] items-center gap-3 text-[12px] text-[#52525B] font-medium">
                 <div>Giờ nộp</div>
                 <div>Bài tập</div>
                 <div>Ngôn ngữ</div>
@@ -728,40 +728,40 @@ export const SubmissionHistory: React.FC = () => {
               {/* Date groups */}
               <div className="space-y-4">
                 {groupedSubmissions.map((group, groupIdx) => (
-                  <div key={group.dateKey} className={groupIdx > 0 ? 'border-t-2 border-[#1F1D1A] pt-4' : ''}>
+                  <div key={group.dateKey} className={groupIdx > 0 ? 'border-t-2 border-[#18181B] pt-4' : ''}>
                     <div className="flex items-center justify-between pb-2 text-sm">
-                      <span className="font-bold text-[15px] text-[#1F1D1A]">{group.dateLabel}</span>
-                      <span className="text-[13px] text-[#6B655C]">{group.items.length} lượt nộp</span>
+                      <span className="font-bold text-[15px] text-[#18181B]">{group.dateLabel}</span>
+                      <span className="text-[13px] text-[#52525B]">{group.items.length} lượt nộp</span>
                     </div>
 
-                    <div className="divide-y divide-[#D9D2C3]">
+                    <div className="divide-y divide-[#D4D4D8]">
                       {group.items.map((sub) => (
                         <div
                           key={sub.id}
                           className="py-3 grid grid-cols-[100px_180px_80px_180px_90px_120px_1fr] items-center gap-3 text-[13px] hover:bg-black/[0.02] transition-colors"
                         >
-                          <div className="font-mono text-[#6B655C]">
+                          <div className="font-mono text-[#52525B]">
                             {formatTimeOnly(sub.submittedAt)}
                           </div>
-                          <div className="font-mono font-bold text-[#1F1D1A] truncate" title={sub.problemCode || sub.problemTitle}>
+                          <div className="font-mono font-bold text-[#18181B] truncate" title={sub.problemCode || sub.problemTitle}>
                             {sub.problemCode || sub.problemTitle}
                           </div>
-                          <div className="font-mono text-[#6B655C]">
+                          <div className="font-mono text-[#52525B]">
                             {formatLanguageShort(sub.language)}
                           </div>
                           <div>
                             {renderStudentVerdict(sub)}
                           </div>
-                          <div className="font-mono font-medium text-[#1F1D1A]">
+                          <div className="font-mono font-medium text-[#18181B]">
                             {sub.totalPointsEarned}/{sub.maxTotalPoints || 10}
                           </div>
-                          <div className="font-mono text-[#6B655C]">
+                          <div className="font-mono text-[#52525B]">
                             {getExecutionTimeStr(sub)}
                           </div>
                           <div className="text-right">
                             <button
                               onClick={() => handleOpenDetail(sub)}
-                              className="text-[#B4281F] font-medium hover:underline cursor-pointer text-[13px] inline-flex items-center"
+                              className="text-[#D32F2F] font-medium hover:underline cursor-pointer text-[13px] inline-flex items-center"
                             >
                               Chi tiết →
                             </button>
@@ -774,8 +774,8 @@ export const SubmissionHistory: React.FC = () => {
               </div>
 
               {/* Table Footer */}
-              <div className="border-t border-[#D9D2C3] pt-4 mt-4 flex items-center justify-between text-[13px]">
-                <span className="text-[#6B655C]">
+              <div className="border-t border-[#D4D4D8] pt-4 mt-4 flex items-center justify-between text-[13px]">
+                <span className="text-[#52525B]">
                   {allFilteredSubmissions.length > displayLimit
                     ? `Còn ${allFilteredSubmissions.length - displayLimit} lượt nộp cũ hơn`
                     : 'Đã hiển thị tất cả lượt nộp'}
@@ -783,7 +783,7 @@ export const SubmissionHistory: React.FC = () => {
                 {allFilteredSubmissions.length > displayLimit && (
                   <button
                     onClick={() => setDisplayLimit((prev) => prev + 15)}
-                    className="text-[#B4281F] font-medium hover:underline cursor-pointer"
+                    className="text-[#D32F2F] font-medium hover:underline cursor-pointer"
                   >
                     Xem thêm →
                   </button>
@@ -804,10 +804,10 @@ export const SubmissionHistory: React.FC = () => {
       {/* Header & Tabs (Khung điều hướng giáo viên) */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-[#1F1D1A] tracking-tight">
+          <h1 className="text-3xl font-extrabold text-[#18181B] tracking-tight">
             {viewMode === 'topic_grades' ? 'Bảng điểm theo chủ đề' : 'Lịch sử nộp bài'}
           </h1>
-          <p className="text-sm text-[#6B655C] mt-1">
+          <p className="text-sm text-[#52525B] mt-1">
             {viewMode === 'topic_grades'
               ? 'Tổng điểm và tiến độ từng bài của học sinh theo chủ đề.'
               : 'Theo dõi chi tiết kết quả của các lượt nộp bài gần đây nhất.'}
@@ -822,8 +822,8 @@ export const SubmissionHistory: React.FC = () => {
               onClick={() => setViewMode('log')}
               className={`pb-1 transition-all cursor-pointer ${
                 viewMode === 'log'
-                  ? 'text-[#1F1D1A] font-bold border-b-2 border-[#B4281F]'
-                  : 'text-[#6B655C] hover:text-[#1F1D1A] font-medium'
+                  ? 'text-[#18181B] font-bold border-b-2 border-[#D32F2F]'
+                  : 'text-[#52525B] hover:text-[#18181B] font-medium'
               }`}
             >
               Nhật ký nộp bài
@@ -833,8 +833,8 @@ export const SubmissionHistory: React.FC = () => {
               onClick={() => setViewMode('topic_grades')}
               className={`pb-1 transition-all cursor-pointer ${
                 viewMode === 'topic_grades'
-                  ? 'text-[#1F1D1A] font-bold border-b-2 border-[#B4281F]'
-                  : 'text-[#6B655C] hover:text-[#1F1D1A] font-medium'
+                  ? 'text-[#18181B] font-bold border-b-2 border-[#D32F2F]'
+                  : 'text-[#52525B] hover:text-[#18181B] font-medium'
               }`}
             >
               Bảng điểm
@@ -846,7 +846,7 @@ export const SubmissionHistory: React.FC = () => {
             <select
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
-              className="appearance-none bg-[#FAF7EE] border border-[#D9D2C3] rounded-lg px-3.5 py-1.5 pr-8 text-sm font-semibold text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A] cursor-pointer"
+              className="appearance-none bg-[#FAFAFA] border border-[#D4D4D8] rounded-lg px-3.5 py-1.5 pr-8 text-sm font-semibold text-[#18181B] focus:outline-none focus:border-[#18181B] cursor-pointer"
             >
               <option value="ALL">Tất cả lớp học</option>
               {availableClasses.map((c) => (
@@ -855,7 +855,7 @@ export const SubmissionHistory: React.FC = () => {
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-4 h-4 text-[#6B655C] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <ChevronDown className="w-4 h-4 text-[#52525B] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
       </div>
@@ -876,22 +876,22 @@ export const SubmissionHistory: React.FC = () => {
                   />
                 ))}
               </div>
-              <span className="text-xs text-[#6B655C]">
+              <span className="text-xs text-[#52525B]">
                 10 lượt gần nhất: {recent10FullAcCount} Full AC, {recent10NotFullCount} chưa đạt điểm tối đa
               </span>
             </div>
           )}
 
           {displayedSubmissions.length === 0 ? (
-            <div className="border border-[#D9D2C3] rounded-lg p-12 text-center text-[#6B655C]">
+            <div className="border border-[#D4D4D8] rounded-lg p-12 text-center text-[#52525B]">
               Chưa có lượt nộp bài nào được ghi nhận trên hệ thống.
             </div>
           ) : (
             <div>
-              <div className="border-t-2 border-[#1F1D1A] overflow-x-auto">
+              <div className="border-t-2 border-[#18181B] overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-[#D9D2C3] text-xs font-semibold text-[#6B655C]">
+                    <tr className="border-b border-[#D4D4D8] text-xs font-semibold text-[#52525B]">
                       <th className="py-3 px-3">Giờ nộp</th>
                       <th className="py-3 px-4">Học sinh</th>
                       <th className="py-3 px-4">Bài tập</th>
@@ -902,42 +902,42 @@ export const SubmissionHistory: React.FC = () => {
                       <th className="py-3 px-4 text-right">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E4DDCE]">
+                  <tbody className="divide-y divide-[#E4E4E7]">
                     {displayedSubmissions.map((sub) => (
                       <tr
                         key={sub.id}
-                        className="hover:bg-[#F4EFE6] transition-colors cursor-pointer"
+                        className="hover:bg-[#F4F4F5] transition-colors cursor-pointer"
                         onClick={() => handleOpenDetail(sub)}
                       >
-                        <td className="py-3.5 px-3 font-mono text-[#6B655C] whitespace-nowrap">
+                        <td className="py-3.5 px-3 font-mono text-[#52525B] whitespace-nowrap">
                           {formatTimeOnly(sub.submittedAt)}
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-bold text-sm text-[#1F1D1A]">
+                          <div className="font-bold text-sm text-[#18181B]">
                             {getSubDisplayName(sub)}
                           </div>
-                          <div className="text-xs text-[#6B655C] font-mono">
+                          <div className="text-xs text-[#52525B] font-mono">
                             {sub.userId || ''}
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className="font-bold font-mono text-[#1F1D1A]">
+                          <span className="font-bold font-mono text-[#18181B]">
                             [{sub.problemCode}]
                           </span>{' '}
-                          <span className="text-[#1F1D1A] font-medium">
+                          <span className="text-[#18181B] font-medium">
                             {sub.problemTitle}
                           </span>
                         </td>
-                        <td className="py-3.5 px-3 font-mono text-[#6B655C]">
+                        <td className="py-3.5 px-3 font-mono text-[#52525B]">
                           {formatLanguageShort(sub.language)}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           {renderStudentVerdict(sub)}
                         </td>
-                        <td className="py-3.5 px-3 font-mono font-bold text-sm text-[#1F1D1A] whitespace-nowrap">
+                        <td className="py-3.5 px-3 font-mono font-bold text-sm text-[#18181B] whitespace-nowrap">
                           {sub.totalPointsEarned} / {sub.maxTotalPoints || 10}
                         </td>
-                        <td className="py-3.5 px-3 font-mono text-[#6B655C] whitespace-nowrap">
+                        <td className="py-3.5 px-3 font-mono text-[#52525B] whitespace-nowrap">
                           {getExecutionTimeStr(sub)}
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
@@ -946,7 +946,7 @@ export const SubmissionHistory: React.FC = () => {
                               e.stopPropagation();
                               handleOpenDetail(sub);
                             }}
-                            className="text-[#B4281F] font-semibold hover:underline cursor-pointer inline-flex items-center gap-1"
+                            className="text-[#D32F2F] font-semibold hover:underline cursor-pointer inline-flex items-center gap-1"
                           >
                             Chi tiết →
                           </button>
@@ -958,7 +958,7 @@ export const SubmissionHistory: React.FC = () => {
               </div>
 
               {/* Table Footer */}
-              <div className="border-t border-[#D9D2C3] pt-4 mt-2 flex items-center justify-between text-xs text-[#6B655C]">
+              <div className="border-t border-[#D4D4D8] pt-4 mt-2 flex items-center justify-between text-xs text-[#52525B]">
                 <div>
                   {allFilteredSubmissions.length > displayLimit
                     ? `Còn ${allFilteredSubmissions.length - displayLimit} lượt nộp cũ hơn`
@@ -967,7 +967,7 @@ export const SubmissionHistory: React.FC = () => {
                 {allFilteredSubmissions.length > displayLimit && (
                   <button
                     onClick={() => setDisplayLimit((prev) => prev + 15)}
-                    className="text-[#B4281F] font-semibold hover:underline cursor-pointer"
+                    className="text-[#D32F2F] font-semibold hover:underline cursor-pointer"
                   >
                     Xem thêm →
                   </button>
@@ -984,14 +984,14 @@ export const SubmissionHistory: React.FC = () => {
           {/* Subheader: Bộ chọn chủ đề & Thống kê */}
           <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
             <div>
-              <label className="block text-xs text-[#6B655C] mb-1">
+              <label className="block text-xs text-[#52525B] mb-1">
                 Chủ đề đang xem
               </label>
               <div className="relative">
                 <select
                   value={selectedTopicId}
                   onChange={(e) => setSelectedTopicId(e.target.value)}
-                  className="appearance-none bg-[#FAF7EE] border border-[#D9D2C3] rounded-lg px-3.5 py-2 pr-9 text-sm font-bold text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A] cursor-pointer min-w-[260px]"
+                  className="appearance-none bg-[#FAFAFA] border border-[#D4D4D8] rounded-lg px-3.5 py-2 pr-9 text-sm font-bold text-[#18181B] focus:outline-none focus:border-[#18181B] cursor-pointer min-w-[260px]"
                 >
                   {topics.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -999,13 +999,13 @@ export const SubmissionHistory: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#6B655C] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[#52525B] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
 
             <div>
-              <div className="text-xs text-[#6B655C] mb-1">Giao cho</div>
-              <div className="text-sm font-bold text-[#1F1D1A]">
+              <div className="text-xs text-[#52525B] mb-1">Giao cho</div>
+              <div className="text-sm font-bold text-[#18181B]">
                 {topicClassIds.includes('ALL')
                   ? 'Tất cả các lớp'
                   : topicClassIds
@@ -1015,22 +1015,22 @@ export const SubmissionHistory: React.FC = () => {
             </div>
 
             <div>
-              <div className="text-xs text-[#6B655C] mb-1">Học sinh được làm</div>
-              <div className="text-sm font-bold text-[#1F1D1A]">
+              <div className="text-xs text-[#52525B] mb-1">Học sinh được làm</div>
+              <div className="text-sm font-bold text-[#18181B]">
                 {topicEligibleStudents.length}
               </div>
             </div>
 
             <div>
-              <div className="text-xs text-[#6B655C] mb-1">Số bài</div>
-              <div className="text-sm font-bold text-[#1F1D1A]">
+              <div className="text-xs text-[#52525B] mb-1">Số bài</div>
+              <div className="text-sm font-bold text-[#18181B]">
                 {topicProblems.length}
               </div>
             </div>
 
             <div>
-              <div className="text-xs text-[#6B655C] mb-1">Điểm tối đa</div>
-              <div className="text-sm font-bold text-[#1F1D1A]">
+              <div className="text-xs text-[#52525B] mb-1">Điểm tối đa</div>
+              <div className="text-sm font-bold text-[#18181B]">
                 {topicMaxTotalPoints} điểm
               </div>
             </div>
@@ -1038,23 +1038,23 @@ export const SubmissionHistory: React.FC = () => {
 
           {/* Table */}
           {students.length === 0 ? (
-            <div className="border border-[#D9D2C3] rounded-lg p-12 text-center text-[#6B655C]">
+            <div className="border border-[#D4D4D8] rounded-lg p-12 text-center text-[#52525B]">
               Chưa có tài khoản học sinh nào trong hệ thống.
             </div>
           ) : topicProblems.length === 0 ? (
-            <div className="border border-[#D9D2C3] rounded-lg p-12 text-center text-[#6B655C]">
+            <div className="border border-[#D4D4D8] rounded-lg p-12 text-center text-[#52525B]">
               Chuyên đề này chưa có bài tập nào. Hãy vào mục "Quản lý chủ đề" để thêm bài tập.
             </div>
           ) : topicEligibleStudents.length === 0 ? (
-            <div className="border border-[#D9D2C3] rounded-lg p-12 text-center text-[#6B655C]">
+            <div className="border border-[#D4D4D8] rounded-lg p-12 text-center text-[#52525B]">
               Không có học sinh nào được giao chuyên đề này.
             </div>
           ) : (
             <div>
-              <div className="border-t-2 border-[#1F1D1A] overflow-x-auto">
+              <div className="border-t-2 border-[#18181B] overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-[#D9D2C3] text-xs font-semibold text-[#6B655C]">
+                    <tr className="border-b border-[#D4D4D8] text-xs font-semibold text-[#52525B]">
                       <th className="py-3 px-3 w-10 text-left">#</th>
                       <th className="py-3 px-4 min-w-[200px]">Học sinh</th>
                       <th className="py-3 px-4 min-w-[220px]">Tiến độ chủ đề</th>
@@ -1063,17 +1063,17 @@ export const SubmissionHistory: React.FC = () => {
                           key={prob.id}
                           className="py-3 px-3 text-center min-w-[100px]"
                         >
-                          <div className="font-mono font-bold text-[#1F1D1A] tracking-tight">
+                          <div className="font-mono font-bold text-[#18181B] tracking-tight">
                             {prob.code}
                           </div>
-                          <div className="text-[11px] text-[#6B655C] font-normal mt-0.5">
+                          <div className="text-[11px] text-[#52525B] font-normal mt-0.5">
                             {prob.totalPoints || 10} điểm
                           </div>
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E4DDCE]">
+                  <tbody className="divide-y divide-[#E4E4E7]">
                     {topicEligibleStudents.map((st, idx) => {
                       let completedCount = 0;
                       let totalPointsEarned = 0;
@@ -1098,29 +1098,29 @@ export const SubmissionHistory: React.FC = () => {
                       return (
                         <tr
                           key={st.id}
-                          className="hover:bg-[#F4EFE6] transition-colors"
+                          className="hover:bg-[#F4F4F5] transition-colors"
                         >
-                          <td className="py-3.5 px-3 text-sm text-[#6B655C]">
+                          <td className="py-3.5 px-3 text-sm text-[#52525B]">
                             {idx + 1}
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="font-bold text-sm text-[#1F1D1A]">
+                            <div className="font-bold text-sm text-[#18181B]">
                               {st.fullName || st.username}
                             </div>
-                            <div className="text-xs text-[#6B655C] font-mono mt-0.5">
+                            <div className="text-xs text-[#52525B] font-mono mt-0.5">
                               {st.email || `@${st.username}`}
                             </div>
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="flex items-center justify-between text-xs text-[#1F1D1A] mb-1.5">
+                            <div className="flex items-center justify-between text-xs text-[#18181B] mb-1.5">
                               <span>
                                 Đã làm {completedCount}/{topicProblems.length} bài
                               </span>
                               <span className="font-bold">{progressPercent}%</span>
                             </div>
-                            <div className="w-full bg-[#E4DDCE] h-1 rounded-full overflow-hidden">
+                            <div className="w-full bg-[#E4E4E7] h-1 rounded-full overflow-hidden">
                               <div
-                                className="bg-[#B4281F] h-full rounded-full transition-all duration-300"
+                                className="bg-[#D32F2F] h-full rounded-full transition-all duration-300"
                                 style={{ width: `${progressPercent}%` }}
                               />
                             </div>
@@ -1138,14 +1138,14 @@ export const SubmissionHistory: React.FC = () => {
                                     className={`inline-block px-2.5 py-0.5 rounded text-xs font-mono font-bold transition-transform hover:scale-105 cursor-pointer ${
                                       isFull
                                         ? 'bg-[#E8F5E9] text-[#2E7D32] border border-[#C8E6C9]'
-                                        : 'bg-[#FDF2F0] text-[#B4281F] border border-[#F7D6D0]'
+                                        : 'bg-[#FDF2F0] text-[#D32F2F] border border-[#F7D6D0]'
                                     }`}
                                     title="Nhấn để xem chi tiết bài nộp"
                                   >
                                     {bestSub.totalPointsEarned} / {maxPts}
                                   </button>
                                 ) : (
-                                  <span className="text-[#6B655C] font-mono text-sm block">
+                                  <span className="text-[#52525B] font-mono text-sm block">
                                     –
                                   </span>
                                 )}
@@ -1160,7 +1160,7 @@ export const SubmissionHistory: React.FC = () => {
               </div>
 
               {/* Table Footer */}
-              <div className="border-t border-[#D9D2C3] pt-4 mt-2 flex items-center justify-between text-xs text-[#6B655C]">
+              <div className="border-t border-[#D4D4D8] pt-4 mt-2 flex items-center justify-between text-xs text-[#52525B]">
                 <div>
                   Hiện {topicEligibleStudents.length} học sinh · {topicProblems.length} bài · dấu – là chưa làm
                 </div>
@@ -1170,7 +1170,7 @@ export const SubmissionHistory: React.FC = () => {
                     const el = document.querySelector('.overflow-x-auto');
                     if (el) el.scrollLeft = el.scrollWidth;
                   }}
-                  className="text-[#B4281F] font-semibold hover:underline cursor-pointer"
+                  className="text-[#D32F2F] font-semibold hover:underline cursor-pointer"
                 >
                   Xem đầy đủ →
                 </button>

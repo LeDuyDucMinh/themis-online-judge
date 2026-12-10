@@ -410,12 +410,12 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
         {/* Header section */}
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-2.5">
           <h2
-            className="text-[20px] font-bold tracking-tight text-[#1F1D1A]"
+            className="text-[20px] font-bold tracking-tight text-[#18181B]"
             style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
           >
             {isCompact ? 'Đứng đầu lớp' : 'Bảng xếp hạng'}
           </h2>
-          <p className="text-[13px] text-[#6B655C]">
+          <p className="text-[13px] text-[#52525B]">
             Xếp theo số bài đúng 100%, không tính trùng bài nộp lại · {leaderboardEntries.length} học sinh đã có bài Full AC
           </p>
         </div>
@@ -428,24 +428,24 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
               value={teacherSearch}
               onChange={(e) => setTeacherSearch(e.target.value)}
               placeholder="Tìm học sinh theo họ tên hoặc email"
-              className="w-full sm:w-[300px] px-3.5 py-2 bg-white border border-[#D9D2C3] rounded-lg text-[13px] text-[#1F1D1A] placeholder-[#8C857B] focus:outline-none focus:border-[#1F1D1A]"
+              className="w-full sm:w-[300px] px-3.5 py-2 bg-white border border-[#D4D4D8] rounded-lg text-[13px] text-[#18181B] placeholder-[#71717A] focus:outline-none focus:border-[#18181B]"
             />
           </div>
         )}
 
         {/* Nội dung danh sách xếp hạng */}
         {isLoading && leaderboardEntries.length === 0 ? (
-          <div className="border-t-[1.5px] border-[#1F1D1A] border-b border-[#D9D2C3] py-6 text-[13.5px] text-[#6B655C]">
+          <div className="border-t-[1.5px] border-[#18181B] border-b border-[#D4D4D8] py-6 text-[13.5px] text-[#52525B]">
             Đang tải bảng xếp hạng lớp học...
           </div>
         ) : visibleEntries.length === 0 ? (
-          <div className="border-t-[1.5px] border-[#1F1D1A] border-b border-[#D9D2C3] py-6 text-[13.5px] text-[#6B655C]">
+          <div className="border-t-[1.5px] border-[#18181B] border-b border-[#D4D4D8] py-6 text-[13.5px] text-[#52525B]">
             {!isCompact && q
               ? 'Không tìm thấy học sinh phù hợp với từ khóa tìm kiếm.'
               : 'Chưa có học sinh nào đạt Full AC trong lớp học này.'}
           </div>
         ) : (
-          <div className="border-t-[1.5px] border-[#1F1D1A] border-b border-[#D9D2C3] divide-y divide-[#D9D2C3]">
+          <div className="border-t-[1.5px] border-[#18181B] border-b border-[#D4D4D8] divide-y divide-[#D4D4D8]">
             {visibleEntries.map((entry) => {
               const rank = leaderboardEntries.findIndex((x) => x.studentId === entry.studentId) + 1;
               const pct =
@@ -460,28 +460,28 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
                   className="py-4 grid grid-cols-1 sm:grid-cols-[36px_minmax(0,1fr)_210px] items-center gap-x-4 gap-y-2.5"
                 >
                   {/* Hạng */}
-                  <div className="hidden sm:block font-mono text-[13.5px] text-[#6B655C] tabular-nums">
+                  <div className="hidden sm:block font-mono text-[13.5px] text-[#52525B] tabular-nums">
                     {rank}
                   </div>
 
                   {/* Tên học sinh & danh sách mã bài Full AC */}
                   <div className="min-w-0">
                     <div className="flex items-baseline gap-2.5">
-                      <span className="sm:hidden font-mono text-[13px] text-[#6B655C] tabular-nums">
+                      <span className="sm:hidden font-mono text-[13px] text-[#52525B] tabular-nums">
                         {rank}.
                       </span>
-                      <span className="text-[15px] font-bold text-[#1F1D1A] leading-snug truncate">
+                      <span className="text-[15px] font-bold text-[#18181B] leading-snug truncate">
                         {entry.fullName}
                       </span>
                       {!isCompact && entry.email && (
-                        <span className="hidden md:inline font-mono text-[12px] text-[#8C857B] truncate">
+                        <span className="hidden md:inline font-mono text-[12px] text-[#71717A] truncate">
                           {entry.email}
                         </span>
                       )}
                     </div>
 
                     {entry.solvedCodes.length > 0 && (
-                      <div className="mt-1 text-[11.5px] text-[#6B655C] leading-relaxed break-words">
+                      <div className="mt-1 text-[11.5px] text-[#52525B] leading-relaxed break-words">
                         <span className="font-mono tracking-[0.01em]">
                           {shownCodes.join(' · ')}
                         </span>
@@ -497,7 +497,7 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
                                   [entry.studentId]: true,
                                 }))
                               }
-                              className="ml-1 text-[#B4281F] hover:underline cursor-pointer"
+                              className="ml-1 text-[#D32F2F] hover:underline cursor-pointer"
                             >
                               và {remainingCount} bài khác
                             </button>
@@ -512,7 +512,7 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
                                 [entry.studentId]: false,
                               }))
                             }
-                            className="ml-2 text-[#6B655C] hover:text-[#1F1D1A] underline cursor-pointer"
+                            className="ml-2 text-[#52525B] hover:text-[#18181B] underline cursor-pointer"
                           >
                             Thu gọn
                           </button>
@@ -524,8 +524,8 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
                   {/* Cột phải: Full AC + thanh tiến độ */}
                   <div className="w-full sm:w-[210px] shrink-0">
                     <div className="flex items-baseline justify-between gap-2 mb-2">
-                      <span className="text-[12px] text-[#6B655C]">Full AC</span>
-                      <span className="font-mono text-[13.5px] font-bold text-[#1F1D1A] tabular-nums">
+                      <span className="text-[12px] text-[#52525B]">Full AC</span>
+                      <span className="font-mono text-[13.5px] font-bold text-[#18181B] tabular-nums">
                         {entry.acCount}
                         {totalProbs > 0 ? ` / ${totalProbs}` : ''} bài
                       </span>
@@ -535,7 +535,7 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
                         className="h-full rounded-full transition-all duration-300"
                         style={{
                           width: `${pct}%`,
-                          backgroundColor: totalProbs > 0 && entry.acCount >= totalProbs ? '#2D6A4F' : '#B4281F',
+                          backgroundColor: totalProbs > 0 && entry.acCount >= totalProbs ? '#2D6A4F' : '#D32F2F',
                         }}
                       />
                     </div>
@@ -552,7 +552,7 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
             <button
               type="button"
               onClick={onViewFullLeaderboard}
-              className="text-[13px] font-semibold text-[#B4281F] hover:text-[#8F1F18] hover:underline transition-colors cursor-pointer"
+              className="text-[13px] font-semibold text-[#D32F2F] hover:text-[#B71C1C] hover:underline transition-colors cursor-pointer"
             >
               Xem bảng xếp hạng đầy đủ →
             </button>
@@ -580,7 +580,7 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
               <div
                 key={entry.studentId}
                 className="fj-r fj-lb"
-                style={entry.isCurrentUser ? { background: '#F3DFD8', borderRadius: 6 } : {}}
+                style={entry.isCurrentUser ? { background: '#FDECEC', borderRadius: 6 } : {}}
               >
                 <span className="fj-mono fj-m">{rank}</span>
                 <b style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

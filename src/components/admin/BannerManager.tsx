@@ -422,23 +422,23 @@ export const BannerManager: React.FC = () => {
       : -1;
   const editingBannerObj = editingBannerIndex >= 0 ? sortedBanners[editingBannerIndex] : null;
 
-  const fallbackThumbBgs = ['bg-[#1F1D1A]', 'bg-[#B4281F]', 'bg-[#9E9589]'];
+  const fallbackThumbBgs = ['bg-[#18181B]', 'bg-[#D32F2F]', 'bg-[#52525B]'];
 
   return (
     <div
-      className="banner-editorial-page max-w-[1060px] mx-auto pb-12 text-[#1F1D1A]"
+      className="banner-editorial-page max-w-[1060px] mx-auto pb-12 text-[#18181B]"
       style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
     >
       {/* Tiêu đề & Nút + Thêm banner */}
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
           <h2
-            className="text-[28px] font-bold tracking-tight text-[#1F1D1A] leading-tight"
+            className="text-[28px] font-bold tracking-tight text-[#18181B] leading-tight"
             style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
           >
             Banner trang chủ
           </h2>
-          <p className="text-[13.5px] text-[#6B655C] mt-1.5 max-w-[520px] leading-relaxed">
+          <p className="text-[13.5px] text-[#52525B] mt-1.5 max-w-[520px] leading-relaxed">
             Banner hiện ở đầu trang chủ của học sinh. Gắn link để học sinh bấm vào là mở thẳng lớp hoặc trang bạn muốn.
           </p>
         </div>
@@ -446,21 +446,21 @@ export const BannerManager: React.FC = () => {
         <button
           type="button"
           onClick={handleStartAddNew}
-          className="px-4 py-2.5 rounded-lg bg-[#B4281F] hover:bg-[#962018] text-white text-[13.5px] font-semibold transition-colors cursor-pointer shrink-0"
+          className="px-4 py-2.5 rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[13.5px] font-semibold transition-colors cursor-pointer shrink-0"
         >
           + Thêm banner
         </button>
       </div>
 
       {/* Bảng danh sách banner */}
-      <p className="text-[12.5px] text-[#6B655C] mb-2.5">
+      <p className="text-[12.5px] text-[#52525B] mb-2.5">
         Banner số 1 hiện đầu tiên. Kéo thả hàng để đổi thứ tự.
       </p>
 
       <div className="overflow-x-auto">
         <div className="min-w-[700px]">
           {/* Header cột */}
-          <div className="grid grid-cols-[42px_156px_minmax(190px,1.5fr)_135px_115px_128px] items-center gap-4 py-2.5 px-3 border-t-[1.5px] border-t-[#1F1D1A] border-b border-b-[#DDD6C7] text-[12.5px] font-medium text-[#6B655C]">
+          <div className="grid grid-cols-[42px_156px_minmax(190px,1.5fr)_135px_115px_128px] items-center gap-4 py-2.5 px-3 border-t-[1.5px] border-t-[#18181B] border-b border-b-[#D4D4D8] text-[12.5px] font-medium text-[#52525B]">
             <span>#</span>
             <span>Ảnh</span>
             <span>Tên và link</span>
@@ -470,9 +470,9 @@ export const BannerManager: React.FC = () => {
           </div>
 
           {sortedBanners.length === 0 ? (
-            <div className="py-10 px-4 text-center border-b border-[#E5DFD3] text-[13.5px] text-[#6B655C]">
+            <div className="py-10 px-4 text-center border-b border-[#E4E4E7] text-[13.5px] text-[#52525B]">
               Chưa có banner nào. Hãy điền thông tin vào khung bên dưới rồi bấm{' '}
-              <b className="text-[#1F1D1A]">Thêm banner</b> để hiển thị lên trang chủ học sinh.
+              <b className="text-[#18181B]">Thêm banner</b> để hiển thị lên trang chủ học sinh.
             </div>
           ) : (
             <div>
@@ -501,20 +501,20 @@ export const BannerManager: React.FC = () => {
                       setDragOverId(null);
                     }}
                     onClick={() => handleSelectEdit(b)}
-                    className={`grid grid-cols-[42px_156px_minmax(190px,1.5fr)_135px_115px_128px] items-center gap-4 py-3.5 px-3 border-b border-[#E5DFD3] transition-colors cursor-pointer select-none ${
+                    className={`grid grid-cols-[42px_156px_minmax(190px,1.5fr)_135px_115px_128px] items-center gap-4 py-3.5 px-3 border-b border-[#E4E4E7] transition-colors cursor-pointer select-none ${
                       isDragTarget
-                        ? 'bg-[#F5E8E6] border-t-2 border-t-[#B4281F]'
+                        ? 'bg-[#FDECEC] border-t-2 border-t-[#D32F2F]'
                         : isSelected
-                        ? 'bg-[#ECE5D6]'
-                        : 'hover:bg-[#F3EEE2]'
+                        ? 'bg-[#EAEAEF]'
+                        : 'hover:bg-[#F4F4F6]'
                     }`}
                   >
-                    <span className="font-mono text-[13.5px] text-[#6B655C]">{idx + 1}</span>
+                    <span className="font-mono text-[13.5px] text-[#52525B]">{idx + 1}</span>
 
                     {/* Thumbnail ảnh banner */}
                     <div
                       className={`w-[138px] h-[30px] rounded-md overflow-hidden flex items-center px-2.5 shrink-0 ${
-                        b.imageUrl ? 'bg-[#1F1D1A] border border-[#D9D2C3]' : fallbackThumbBgs[idx % fallbackThumbBgs.length]
+                        b.imageUrl ? 'bg-[#18181B] border border-[#D4D4D8]' : fallbackThumbBgs[idx % fallbackThumbBgs.length]
                       }`}
                     >
                       {b.imageUrl ? (
@@ -533,16 +533,16 @@ export const BannerManager: React.FC = () => {
 
                     {/* Tên và link */}
                     <div className="min-w-0">
-                      <div className="text-[14px] font-bold text-[#1F1D1A] truncate">
+                      <div className="text-[14px] font-bold text-[#18181B] truncate">
                         {b.title}
                       </div>
-                      <div className="text-[12px] text-[#6B655C] truncate mt-0.5">
+                      <div className="text-[12px] text-[#52525B] truncate mt-0.5">
                         {getLinkSummary(b)}
                       </div>
                     </div>
 
                     {/* Hiện cho */}
-                    <div className="text-[13px] text-[#1F1D1A] truncate">
+                    <div className="text-[13px] text-[#18181B] truncate">
                       {getAudienceLabel(b.audienceClassId)}
                     </div>
 
@@ -550,13 +550,13 @@ export const BannerManager: React.FC = () => {
                     <div className="flex items-center gap-1.5 text-[13px]">
                       {b.isActive ? (
                         <>
-                          <span className="w-2 h-2 rounded-[2px] bg-[#2E7D32] shrink-0" />
+                          <span className="w-2 h-2 rounded-[2px] bg-[#1B8A4B] shrink-0" />
                           <span className="font-semibold text-[#2E7D32]">Đang hiện</span>
                         </>
                       ) : (
                         <>
                           <span className="w-2 h-2 rounded-[2px] border border-[#8A8277] shrink-0" />
-                          <span className="text-[#6B655C]">Đang ẩn</span>
+                          <span className="text-[#52525B]">Đang ẩn</span>
                         </>
                       )}
                     </div>
@@ -569,7 +569,7 @@ export const BannerManager: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleSelectEdit(b)}
-                        className="text-[#6B655C] hover:text-[#1F1D1A] font-medium cursor-pointer transition-colors"
+                        className="text-[#52525B] hover:text-[#18181B] font-medium cursor-pointer transition-colors"
                       >
                         Sửa
                       </button>
@@ -577,7 +577,7 @@ export const BannerManager: React.FC = () => {
                         type="button"
                         disabled={isSaving}
                         onClick={() => handleToggleVisibility(b)}
-                        className="text-[#6B655C] hover:text-[#1F1D1A] font-medium cursor-pointer transition-colors disabled:opacity-40"
+                        className="text-[#52525B] hover:text-[#18181B] font-medium cursor-pointer transition-colors disabled:opacity-40"
                       >
                         {b.isActive ? 'Ẩn' : 'Hiện'}
                       </button>
@@ -585,7 +585,7 @@ export const BannerManager: React.FC = () => {
                         type="button"
                         disabled={isSaving}
                         onClick={() => handleDeleteBanner(b)}
-                        className="text-[#6B655C] hover:text-[#B4281F] font-medium cursor-pointer transition-colors disabled:opacity-40"
+                        className="text-[#52525B] hover:text-[#D32F2F] font-medium cursor-pointer transition-colors disabled:opacity-40"
                       >
                         Xóa
                       </button>
@@ -601,16 +601,16 @@ export const BannerManager: React.FC = () => {
       {/* Khung sửa / thêm banner */}
       <form
         onSubmit={handleSaveDraft}
-        className="mt-7 bg-white border border-[#D9D2C3] rounded-2xl p-6 sm:p-7"
+        className="mt-7 bg-white border border-[#D4D4D8] rounded-2xl p-6 sm:p-7"
       >
         <div className="flex items-center justify-between gap-4">
           <h3
-            className="text-[17px] font-bold text-[#1F1D1A]"
+            className="text-[17px] font-bold text-[#18181B]"
             style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
           >
             {editingBannerIndex >= 0 ? `Sửa banner số ${editingBannerIndex + 1}` : 'Thêm banner mới'}
           </h3>
-          <span className="text-[13px] text-[#6B655C] truncate max-w-[260px]">
+          <span className="text-[13px] text-[#52525B] truncate max-w-[260px]">
             {draft.title.trim() || 'Chưa đặt tên'}
           </span>
         </div>
@@ -618,11 +618,11 @@ export const BannerManager: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-7 mt-5">
           {/* Cột trái: Ảnh banner */}
           <div>
-            <label className="block text-[13px] font-bold text-[#1F1D1A] mb-2">
+            <label className="block text-[13px] font-bold text-[#18181B] mb-2">
               Ảnh banner
             </label>
 
-            <div className="w-full aspect-[24/7] min-h-[118px] rounded-xl overflow-hidden bg-[#191715] border border-[#D9D2C3] relative flex items-center justify-between">
+            <div className="w-full aspect-[24/7] min-h-[118px] rounded-xl overflow-hidden bg-[#111113] border border-[#D4D4D8] relative flex items-center justify-between">
               {draft.imageUrl ? (
                 <img
                   src={draft.imageUrl}
@@ -632,7 +632,7 @@ export const BannerManager: React.FC = () => {
               ) : (
                 <div className="w-full h-full px-5 py-4 flex items-center justify-between gap-3 text-white">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-semibold text-[#E57368]">
+                    <div className="text-[11px] font-semibold text-[#F87171]">
                       FAMINH Judge
                     </div>
                     <div className="text-[16px] sm:text-[18px] font-bold leading-snug mt-0.5 truncate">
@@ -652,7 +652,7 @@ export const BannerManager: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-4 mt-3">
-              <label className="banner-btn-outline cursor-pointer inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-white hover:bg-[#FAF7EE] text-[#1F1D1A] text-[13px] font-semibold border border-[#1F1D1A] transition-colors">
+              <label className="banner-btn-outline cursor-pointer inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-white hover:bg-[#FAFAFA] text-[#18181B] text-[13px] font-semibold border border-[#18181B] transition-colors">
                 <span>{draft.imageUrl ? 'Chọn ảnh khác' : 'Chọn ảnh banner'}</span>
                 <input
                   type="file"
@@ -667,14 +667,14 @@ export const BannerManager: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDraft((prev) => ({ ...prev, imageUrl: undefined }))}
-                  className="text-[13px] text-[#6B655C] hover:text-[#B4281F] underline underline-offset-2 cursor-pointer transition-colors"
+                  className="text-[13px] text-[#52525B] hover:text-[#D32F2F] underline underline-offset-2 cursor-pointer transition-colors"
                 >
                   Xóa ảnh
                 </button>
               )}
             </div>
 
-            <div className="text-[12px] text-[#6B655C] space-y-1.5 mt-3.5 leading-relaxed">
+            <div className="text-[12px] text-[#52525B] space-y-1.5 mt-3.5 leading-relaxed">
               <p>Khuyên dùng 2400 × 500 px (tỉ lệ 24:5). JPG, PNG hoặc WebP, tối đa 2 MB.</p>
               <p>Đặt chữ quan trọng ở giữa ảnh, vì trên điện thoại hai bên ảnh có thể bị cắt.</p>
             </div>
@@ -684,9 +684,9 @@ export const BannerManager: React.FC = () => {
           <div className="space-y-4">
             {/* Tên banner */}
             <div>
-              <label className="block text-[13px] text-[#1F1D1A] mb-1.5">
+              <label className="block text-[13px] text-[#18181B] mb-1.5">
                 <span className="font-bold">Tên banner</span>{' '}
-                <span className="text-[#6B655C] font-normal">
+                <span className="text-[#52525B] font-normal">
                   (người dùng trình đọc màn hình sẽ nghe tên này)
                 </span>
               </label>
@@ -695,14 +695,14 @@ export const BannerManager: React.FC = () => {
                 value={draft.title}
                 onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
                 placeholder="Ví dụ: Bộ đề HSG các tỉnh"
-                className="w-full h-10 px-3.5 rounded-lg border border-[#D9D2C3] bg-white text-[14px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A] transition-colors"
+                className="w-full h-10 px-3.5 rounded-lg border border-[#D4D4D8] bg-white text-[14px] text-[#18181B] focus:outline-none focus:border-[#18181B] transition-colors"
                 required
               />
             </div>
 
             {/* Khi học sinh bấm vào banner */}
             <div>
-              <label className="block text-[13px] font-bold text-[#1F1D1A] mb-2">
+              <label className="block text-[13px] font-bold text-[#18181B] mb-2">
                 Khi học sinh bấm vào banner
               </label>
               <div className="flex flex-wrap gap-2">
@@ -728,8 +728,8 @@ export const BannerManager: React.FC = () => {
                     }
                     className={`px-3.5 py-2 rounded-lg text-[13px] font-medium border transition-colors cursor-pointer ${
                       draft.linkType === opt.id
-                        ? 'banner-pill-active bg-[#1F1D1A] text-white border-[#1F1D1A]'
-                        : 'bg-white text-[#1F1D1A] border-[#D9D2C3] hover:border-[#1F1D1A]'
+                        ? 'banner-pill-active bg-[#18181B] text-white border-[#18181B]'
+                        : 'bg-white text-[#18181B] border-[#D4D4D8] hover:border-[#18181B]'
                     }`}
                   >
                     {opt.label}
@@ -744,7 +744,7 @@ export const BannerManager: React.FC = () => {
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, internalTargetValue: e.target.value }))
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-[#D9D2C3] bg-white text-[13.5px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                    className="w-full h-10 px-3 rounded-lg border border-[#D4D4D8] bg-white text-[13.5px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
                   >
                     <option value="">-- Chọn lớp học hoặc đề bài --</option>
                     {classes.length > 0 && (
@@ -766,7 +766,7 @@ export const BannerManager: React.FC = () => {
                       </optgroup>
                     )}
                   </select>
-                  <p className="text-[12px] text-[#6B655C] mt-1.5 leading-relaxed">
+                  <p className="text-[12px] text-[#52525B] mt-1.5 leading-relaxed">
                     Học sinh bấm vào banner sẽ vào thẳng lớp này. Chọn &quot;Link ngoài&quot; nếu muốn mở Zalo, Facebook hay Google Form.
                   </p>
                 </div>
@@ -781,9 +781,9 @@ export const BannerManager: React.FC = () => {
                       setDraft((prev) => ({ ...prev, externalUrl: e.target.value }))
                     }
                     placeholder="https://zalo.me/g/..."
-                    className="w-full h-10 px-3.5 rounded-lg border border-[#D9D2C3] bg-white text-[13.5px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                    className="w-full h-10 px-3.5 rounded-lg border border-[#D4D4D8] bg-white text-[13.5px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
                   />
-                  <p className="text-[12px] text-[#6B655C] mt-1.5 leading-relaxed">
+                  <p className="text-[12px] text-[#52525B] mt-1.5 leading-relaxed">
                     Khi bấm vào banner, trang sẽ tự mở trong tab mới (Zalo, Facebook, Google Form...).
                   </p>
                 </div>
@@ -792,7 +792,7 @@ export const BannerManager: React.FC = () => {
 
             {/* Hiện cho */}
             <div>
-              <label className="block text-[13px] font-bold text-[#1F1D1A] mb-1.5">
+              <label className="block text-[13px] font-bold text-[#18181B] mb-1.5">
                 Hiện cho
               </label>
               <select
@@ -800,7 +800,7 @@ export const BannerManager: React.FC = () => {
                 onChange={(e) =>
                   setDraft((prev) => ({ ...prev, audienceClassId: e.target.value }))
                 }
-                className="w-full h-10 px-3 rounded-lg border border-[#D9D2C3] bg-white text-[13.5px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                className="w-full h-10 px-3 rounded-lg border border-[#D4D4D8] bg-white text-[13.5px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
               >
                 <option value="ALL">Tất cả học sinh</option>
                 {classes.map((cls) => (
@@ -814,28 +814,28 @@ export const BannerManager: React.FC = () => {
             {/* Từ ngày / Đến ngày */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-[12.5px] text-[#1F1D1A] mb-1.5">
+                <label className="block text-[12.5px] text-[#18181B] mb-1.5">
                   <span className="font-bold">Từ ngày</span>{' '}
-                  <span className="text-[#6B655C]">(không bắt buộc)</span>
+                  <span className="text-[#52525B]">(không bắt buộc)</span>
                 </label>
                 <input
                   type="date"
                   value={draft.startDate}
                   onChange={(e) => setDraft((prev) => ({ ...prev, startDate: e.target.value }))}
-                  className="w-full h-10 px-3 rounded-lg border border-[#D9D2C3] bg-white text-[13.5px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                  className="w-full h-10 px-3 rounded-lg border border-[#D4D4D8] bg-white text-[13.5px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
                 />
               </div>
 
               <div>
-                <label className="block text-[12.5px] text-[#1F1D1A] mb-1.5">
+                <label className="block text-[12.5px] text-[#18181B] mb-1.5">
                   <span className="font-bold">Đến ngày</span>{' '}
-                  <span className="text-[#6B655C]">(không bắt buộc)</span>
+                  <span className="text-[#52525B]">(không bắt buộc)</span>
                 </label>
                 <input
                   type="date"
                   value={draft.endDate}
                   onChange={(e) => setDraft((prev) => ({ ...prev, endDate: e.target.value }))}
-                  className="w-full h-10 px-3 rounded-lg border border-[#D9D2C3] bg-white text-[13.5px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                  className="w-full h-10 px-3 rounded-lg border border-[#D4D4D8] bg-white text-[13.5px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
                 />
               </div>
             </div>
@@ -846,9 +846,9 @@ export const BannerManager: React.FC = () => {
                 type="checkbox"
                 checked={draft.isActive}
                 onChange={(e) => setDraft((prev) => ({ ...prev, isActive: e.target.checked }))}
-                className="w-4 h-4 rounded accent-[#B4281F] cursor-pointer"
+                className="w-4 h-4 rounded accent-[#D32F2F] cursor-pointer"
               />
-              <span className="text-[13.5px] font-medium text-[#1F1D1A]">
+              <span className="text-[13.5px] font-medium text-[#18181B]">
                 Đang hiện trên trang chủ học sinh
               </span>
             </label>
@@ -856,14 +856,14 @@ export const BannerManager: React.FC = () => {
         </div>
 
         {/* Chân khung sửa */}
-        <div className="flex items-center justify-between gap-4 pt-5 mt-6 border-t border-[#E6E0D3]">
+        <div className="flex items-center justify-between gap-4 pt-5 mt-6 border-t border-[#E4E4E7]">
           <div>
             {editingBannerObj && (
               <button
                 type="button"
                 disabled={isSaving}
                 onClick={() => handleDeleteBanner(editingBannerObj)}
-                className="text-[13px] text-[#6B655C] hover:text-[#B4281F] underline underline-offset-2 cursor-pointer transition-colors disabled:opacity-40"
+                className="text-[13px] text-[#52525B] hover:text-[#D32F2F] underline underline-offset-2 cursor-pointer transition-colors disabled:opacity-40"
               >
                 Xóa banner này
               </button>
@@ -875,14 +875,14 @@ export const BannerManager: React.FC = () => {
               type="button"
               disabled={isSaving}
               onClick={handleCancelEdit}
-              className="text-[13.5px] font-semibold text-[#1F1D1A] hover:text-[#B4281F] cursor-pointer transition-colors disabled:opacity-40"
+              className="text-[13.5px] font-semibold text-[#18181B] hover:text-[#D32F2F] cursor-pointer transition-colors disabled:opacity-40"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSaving || isUploadingImage}
-              className="px-5 py-2.5 rounded-lg bg-[#B4281F] hover:bg-[#962018] text-white text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{editingBannerObj ? 'Lưu thay đổi' : 'Thêm banner'}</span>

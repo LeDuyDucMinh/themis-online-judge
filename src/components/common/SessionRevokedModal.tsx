@@ -33,10 +33,10 @@ export const SessionRevokedModal: React.FC<SessionRevokedModalProps> = ({ isOpen
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="session-revoked-title"
-        className="w-full max-w-[440px] rounded-[12px] bg-[#FFFDF8] border border-[#D9D2C3] shadow-2xl overflow-hidden text-[#1F1D1A]"
+        className="w-full max-w-[440px] rounded-[12px] bg-[#FFFFFF] border border-[#D4D4D8] shadow-2xl overflow-hidden text-[#18181B]"
       >
         <div className="px-6 py-5 bg-[#FEF2F2] border-b border-[#FECACA] flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-full bg-[#B4281F] text-white flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-full bg-[#D32F2F] text-white flex items-center justify-center shrink-0">
             <ShieldAlert className="w-5 h-5" />
           </div>
           <div>
@@ -53,17 +53,17 @@ export const SessionRevokedModal: React.FC<SessionRevokedModalProps> = ({ isOpen
           <p>
             Tài khoản học sinh của em vừa được đăng nhập trên một <b>thiết bị hoặc trình duyệt khác</b>.
           </p>
-          <p className="text-[13px] text-[#6B655C]">
+          <p className="text-[13px] text-[#52525B]">
             Theo quy định chống chia sẻ tài khoản, mỗi tài khoản học sinh chỉ được sử dụng trên{' '}
             <b>1 thiết bị tại một thời điểm</b>. Nếu không phải em đăng nhập, hãy đổi mật khẩu hoặc báo cho giáo viên.
           </p>
         </div>
 
-        <div className="px-6 py-4 bg-[#F4F0E8] border-t border-[#D9D2C3] flex justify-end">
+        <div className="px-6 py-4 bg-[#FFFFFF] border-t border-[#D4D4D8] flex justify-end">
           <button
             type="button"
             onClick={handleConfirm}
-            className="px-5 py-2.5 rounded-[8px] bg-[#B4281F] hover:bg-[#8F1F18] text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="px-5 py-2.5 rounded-[8px] bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
             <span>Về trang Đăng nhập</span>

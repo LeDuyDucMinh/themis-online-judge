@@ -108,7 +108,7 @@ export const ExamCountdownManager: React.FC = () => {
     examDate: e.examDate || getDefaultFutureDateIso(30),
     examTime: e.examTime || '07:30',
     bgType: e.bgType || 'color',
-    bgColor: normalizeHexColor(e.bgColor || '#1F1D1A'),
+    bgColor: normalizeHexColor(e.bgColor || '#18181B'),
     bgImageUrl: e.bgImageUrl,
     audienceClassId: e.audienceClassId || 'ALL',
     expireBehavior: e.expireBehavior || 'ongoing_1d',
@@ -136,7 +136,7 @@ export const ExamCountdownManager: React.FC = () => {
     sortedExams[0] ? buildDraftFromExam(sortedExams[0]) : buildEmptyDraft(0)
   );
   const [hexInput, setHexInput] = useState<string>(() =>
-    sortedExams[0] ? normalizeHexColor(sortedExams[0].bgColor) : '#1F1D1A'
+    sortedExams[0] ? normalizeHexColor(sortedExams[0].bgColor) : '#18181B'
   );
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingImg, setIsUploadingImg] = useState(false);
@@ -360,19 +360,19 @@ export const ExamCountdownManager: React.FC = () => {
 
   return (
     <div
-      className="banner-editorial-page max-w-[1060px] mx-auto pb-12 text-[#1F1D1A]"
+      className="banner-editorial-page max-w-[1060px] mx-auto pb-12 text-[#18181B]"
       style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
     >
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
           <h2
-            className="text-[28px] font-bold tracking-tight text-[#1F1D1A] leading-tight"
+            className="text-[28px] font-bold tracking-tight text-[#18181B] leading-tight"
             style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
           >
             Đếm ngược kỳ thi
           </h2>
-          <p className="text-[13.5px] text-[#6B655C] mt-1.5 max-w-[540px] leading-relaxed">
+          <p className="text-[13.5px] text-[#52525B] mt-1.5 max-w-[540px] leading-relaxed">
             Các kỳ thi hiện ở trang chủ học sinh, đếm ngược theo giờ thật. Bạn chọn tên, ngày giờ và màu nền cho từng kỳ thi.
           </p>
         </div>
@@ -380,20 +380,20 @@ export const ExamCountdownManager: React.FC = () => {
         <button
           type="button"
           onClick={handleStartAddNew}
-          className="px-4 py-2.5 rounded-lg bg-[#B4281F] hover:bg-[#962018] text-white text-[13.5px] font-semibold transition-colors cursor-pointer shrink-0"
+          className="px-4 py-2.5 rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[13.5px] font-semibold transition-colors cursor-pointer shrink-0"
         >
           + Thêm kỳ thi
         </button>
       </div>
 
       {/* Bảng danh sách kỳ thi */}
-      <p className="text-[12.5px] text-[#6B655C] mb-2.5">
+      <p className="text-[12.5px] text-[#52525B] mb-2.5">
         Kỳ thi sắp diễn ra nhất hiện đầu tiên. Kỳ thi đã qua tự ẩn.
       </p>
 
       <div className="overflow-x-auto">
         <div className="min-w-[700px]">
-          <div className="grid grid-cols-[42px_138px_minmax(190px,1.5fr)_135px_135px_125px] items-center gap-4 py-2.5 px-3 border-t-[1.5px] border-t-[#1F1D1A] border-b border-b-[#DDD6C7] text-[12.5px] font-medium text-[#6B655C]">
+          <div className="grid grid-cols-[42px_138px_minmax(190px,1.5fr)_135px_135px_125px] items-center gap-4 py-2.5 px-3 border-t-[1.5px] border-t-[#18181B] border-b border-b-[#D4D4D8] text-[12.5px] font-medium text-[#52525B]">
             <span>#</span>
             <span>Màu nền</span>
             <span>Tên và giờ thi</span>
@@ -403,9 +403,9 @@ export const ExamCountdownManager: React.FC = () => {
           </div>
 
           {sortedExams.length === 0 ? (
-            <div className="py-10 px-4 text-center border-b border-[#E5DFD3] text-[13.5px] text-[#6B655C]">
+            <div className="py-10 px-4 text-center border-b border-[#E4E4E7] text-[13.5px] text-[#52525B]">
               Chưa có kỳ thi nào. Hãy điền thông tin ở khung bên dưới rồi bấm{' '}
-              <b className="text-[#1F1D1A]">Thêm kỳ thi</b> để hiển thị bộ đếm ngược cho học sinh.
+              <b className="text-[#18181B]">Thêm kỳ thi</b> để hiển thị bộ đếm ngược cho học sinh.
             </div>
           ) : (
             <div>
@@ -414,18 +414,18 @@ export const ExamCountdownManager: React.FC = () => {
                 const state = computeExamState(exam, nowMs);
                 const isExpired = state.phase === 'expired';
                 const useImgThumb = exam.bgType === 'image' && Boolean(exam.bgImageUrl) && !isExpired;
-                const pillBg = isExpired ? '#8C8275' : normalizeHexColor(exam.bgColor);
-                const pillTextColor = useImgThumb || !isLightHexColor(pillBg) ? '#FFFFFF' : '#1F1D1A';
+                const pillBg = isExpired ? '#71717A' : normalizeHexColor(exam.bgColor);
+                const pillTextColor = useImgThumb || !isLightHexColor(pillBg) ? '#FFFFFF' : '#18181B';
 
                 return (
                   <div
                     key={exam.id}
                     onClick={() => handleSelectEdit(exam)}
-                    className={`grid grid-cols-[42px_138px_minmax(190px,1.5fr)_135px_135px_125px] items-center gap-4 py-3.5 px-3 border-b border-[#E5DFD3] transition-colors cursor-pointer ${
-                      isSelected ? 'bg-[#ECE5D6]' : 'hover:bg-[#F3EEE2]'
+                    className={`grid grid-cols-[42px_138px_minmax(190px,1.5fr)_135px_135px_125px] items-center gap-4 py-3.5 px-3 border-b border-[#E4E4E7] transition-colors cursor-pointer ${
+                      isSelected ? 'bg-[#EAEAEF]' : 'hover:bg-[#F4F4F6]'
                     }`}
                   >
-                    <span className="font-mono text-[13.5px] text-[#6B655C]">{idx + 1}</span>
+                    <span className="font-mono text-[13.5px] text-[#52525B]">{idx + 1}</span>
 
                     {/* Pill màu nền + số ngày còn lại */}
                     <div
@@ -449,16 +449,16 @@ export const ExamCountdownManager: React.FC = () => {
 
                     {/* Tên và giờ thi */}
                     <div className="min-w-0">
-                      <div className="text-[14px] font-bold text-[#1F1D1A] truncate">
+                      <div className="text-[14px] font-bold text-[#18181B] truncate">
                         {exam.title}
                       </div>
-                      <div className="text-[12px] text-[#6B655C] truncate mt-0.5 font-mono">
+                      <div className="text-[12px] text-[#52525B] truncate mt-0.5 font-mono">
                         {formatExamCompactTimeVN(exam.examDate, exam.examTime)}
                       </div>
                     </div>
 
                     {/* Hiện cho */}
-                    <div className="text-[13px] text-[#1F1D1A] truncate">
+                    <div className="text-[13px] text-[#18181B] truncate">
                       {getAudienceLabel(exam.audienceClassId)}
                     </div>
 
@@ -467,12 +467,12 @@ export const ExamCountdownManager: React.FC = () => {
                       {isExpired ? (
                         <>
                           <span className="w-2 h-2 rounded-[2px] border border-[#8A8277] shrink-0" />
-                          <span className="text-[#6B655C]">Đã qua, tự ẩn</span>
+                          <span className="text-[#52525B]">Đã qua, tự ẩn</span>
                         </>
                       ) : !exam.isActive ? (
                         <>
                           <span className="w-2 h-2 rounded-[2px] border border-[#8A8277] shrink-0" />
-                          <span className="text-[#6B655C]">Đang ẩn</span>
+                          <span className="text-[#52525B]">Đang ẩn</span>
                         </>
                       ) : (
                         <>
@@ -492,7 +492,7 @@ export const ExamCountdownManager: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleSelectEdit(exam)}
-                        className="text-[#6B655C] hover:text-[#1F1D1A] font-medium cursor-pointer transition-colors"
+                        className="text-[#52525B] hover:text-[#18181B] font-medium cursor-pointer transition-colors"
                       >
                         Sửa
                       </button>
@@ -500,7 +500,7 @@ export const ExamCountdownManager: React.FC = () => {
                         type="button"
                         disabled={isSaving}
                         onClick={() => handleToggleActive(exam)}
-                        className="text-[#6B655C] hover:text-[#1F1D1A] font-medium cursor-pointer transition-colors disabled:opacity-40"
+                        className="text-[#52525B] hover:text-[#18181B] font-medium cursor-pointer transition-colors disabled:opacity-40"
                       >
                         {exam.isActive ? 'Ẩn' : 'Hiện'}
                       </button>
@@ -508,7 +508,7 @@ export const ExamCountdownManager: React.FC = () => {
                         type="button"
                         disabled={isSaving}
                         onClick={() => handleDeleteExam(exam)}
-                        className="text-[#6B655C] hover:text-[#B4281F] font-medium cursor-pointer transition-colors disabled:opacity-40"
+                        className="text-[#52525B] hover:text-[#D32F2F] font-medium cursor-pointer transition-colors disabled:opacity-40"
                       >
                         Xóa
                       </button>
@@ -524,16 +524,16 @@ export const ExamCountdownManager: React.FC = () => {
       {/* Khung sửa / thêm kỳ thi */}
       <form
         onSubmit={handleSaveDraft}
-        className="mt-7 bg-white border border-[#D9D2C3] rounded-2xl p-6 sm:p-7"
+        className="mt-7 bg-white border border-[#D4D4D8] rounded-2xl p-6 sm:p-7"
       >
         <div className="flex items-center justify-between gap-4">
           <h3
-            className="text-[17px] font-bold text-[#1F1D1A]"
+            className="text-[17px] font-bold text-[#18181B]"
             style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}
           >
             {editingIdx >= 0 ? `Sửa kỳ thi số ${editingIdx + 1}` : 'Thêm kỳ thi mới'}
           </h3>
-          <span className="text-[13px] text-[#6B655C] truncate max-w-[260px]">
+          <span className="text-[13px] text-[#52525B] truncate max-w-[260px]">
             {draft.title.trim() || 'Chưa đặt tên'}
           </span>
         </div>
@@ -541,7 +541,7 @@ export const ExamCountdownManager: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-7 mt-5">
           {/* Cột trái: Xem trước trực tiếp */}
           <div>
-            <label className="block text-[13px] font-bold text-[#1F1D1A] mb-2.5">
+            <label className="block text-[13px] font-bold text-[#18181B] mb-2.5">
               Xem trước, học sinh thấy thế này
             </label>
 
@@ -561,7 +561,7 @@ export const ExamCountdownManager: React.FC = () => {
               compact
             />
 
-            <p className="text-[12px] text-[#6B655C] mt-3 leading-relaxed">
+            <p className="text-[12px] text-[#52525B] mt-3 leading-relaxed">
               Các số tự đếm lùi theo giờ Việt Nam. Dưới 1 ngày thì đổi thành &quot;Hôm nay thi&quot; cho dễ nhớ.
             </p>
           </div>
@@ -570,7 +570,7 @@ export const ExamCountdownManager: React.FC = () => {
           <div className="space-y-4">
             {/* Tên kỳ thi */}
             <div>
-              <label className="block text-[13px] font-bold text-[#1F1D1A] mb-1.5">
+              <label className="block text-[13px] font-bold text-[#18181B] mb-1.5">
                 Tên kỳ thi
               </label>
               <input
@@ -578,50 +578,50 @@ export const ExamCountdownManager: React.FC = () => {
                 value={draft.title}
                 onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
                 placeholder="Ví dụ: Thi HSG cấp huyện"
-                className="w-full h-10 px-3.5 rounded-lg border border-[#D9D2C3] bg-white text-[14px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                className="w-full h-10 px-3.5 rounded-lg border border-[#D4D4D8] bg-white text-[14px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
                 required
               />
             </div>
 
             {/* Dòng ghi chú */}
             <div>
-              <label className="block text-[13px] text-[#1F1D1A] mb-1.5">
+              <label className="block text-[13px] text-[#18181B] mb-1.5">
                 <span className="font-bold">Dòng ghi chú</span>{' '}
-                <span className="text-[#6B655C]">(không bắt buộc)</span>
+                <span className="text-[#52525B]">(không bắt buộc)</span>
               </label>
               <input
                 type="text"
                 value={draft.note}
                 onChange={(e) => setDraft((prev) => ({ ...prev, note: e.target.value }))}
                 placeholder="Địa điểm, phòng thi..."
-                className="w-full h-10 px-3.5 rounded-lg border border-[#D9D2C3] bg-white text-[14px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                className="w-full h-10 px-3.5 rounded-lg border border-[#D4D4D8] bg-white text-[14px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
               />
             </div>
 
             {/* Ngày thi & Giờ thi */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-[13px] font-bold text-[#1F1D1A] mb-1.5">
+                <label className="block text-[13px] font-bold text-[#18181B] mb-1.5">
                   Ngày thi
                 </label>
                 <input
                   type="date"
                   value={draft.examDate}
                   onChange={(e) => setDraft((prev) => ({ ...prev, examDate: e.target.value }))}
-                  className="w-full h-10 px-3 rounded-lg border border-[#D9D2C3] bg-white text-[13.5px] text-[#1F1D1A] font-mono focus:outline-none focus:border-[#1F1D1A]"
+                  className="w-full h-10 px-3 rounded-lg border border-[#D4D4D8] bg-white text-[13.5px] text-[#18181B] font-mono focus:outline-none focus:border-[#18181B]"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-[13px] font-bold text-[#1F1D1A] mb-1.5">
+                <label className="block text-[13px] font-bold text-[#18181B] mb-1.5">
                   Giờ thi
                 </label>
                 <input
                   type="time"
                   value={draft.examTime}
                   onChange={(e) => setDraft((prev) => ({ ...prev, examTime: e.target.value }))}
-                  className="w-full h-10 px-3 rounded-lg border border-[#D9D2C3] bg-white text-[13.5px] text-[#1F1D1A] font-mono focus:outline-none focus:border-[#1F1D1A]"
+                  className="w-full h-10 px-3 rounded-lg border border-[#D4D4D8] bg-white text-[13.5px] text-[#18181B] font-mono focus:outline-none focus:border-[#18181B]"
                   required
                 />
               </div>
@@ -629,7 +629,7 @@ export const ExamCountdownManager: React.FC = () => {
 
             {/* Nền thẻ: Màu / Ảnh riêng */}
             <div>
-              <label className="block text-[13px] font-bold text-[#1F1D1A] mb-2">
+              <label className="block text-[13px] font-bold text-[#18181B] mb-2">
                 Nền thẻ
               </label>
               <div className="flex items-center gap-2">
@@ -645,8 +645,8 @@ export const ExamCountdownManager: React.FC = () => {
                     onClick={() => setDraft((prev) => ({ ...prev, bgType: opt.id }))}
                     className={`px-3.5 py-2 rounded-lg text-[13px] font-medium border transition-colors cursor-pointer ${
                       draft.bgType === opt.id
-                        ? 'banner-pill-active bg-[#1F1D1A] text-white border-[#1F1D1A]'
-                        : 'bg-white text-[#1F1D1A] border-[#D9D2C3] hover:border-[#1F1D1A]'
+                        ? 'banner-pill-active bg-[#18181B] text-white border-[#18181B]'
+                        : 'bg-white text-[#18181B] border-[#D4D4D8] hover:border-[#18181B]'
                     }`}
                   >
                     {opt.label}
@@ -669,7 +669,7 @@ export const ExamCountdownManager: React.FC = () => {
                           }}
                           aria-label={`Chọn màu ${swatch}`}
                           className={`w-8 h-8 rounded-lg cursor-pointer transition-transform ${
-                            isPicked ? 'ring-2 ring-offset-2 ring-[#1F1D1A] scale-105' : 'hover:scale-105'
+                            isPicked ? 'ring-2 ring-offset-2 ring-[#18181B] scale-105' : 'hover:scale-105'
                           }`}
                           style={{ backgroundColor: swatch }}
                         />
@@ -687,19 +687,19 @@ export const ExamCountdownManager: React.FC = () => {
                         }
                       }}
                       onBlur={() => setHexInput(normalizeHexColor(draft.bgColor))}
-                      placeholder="#1F1D1A"
-                      className="h-9 w-[112px] px-3 rounded-lg border border-[#D9D2C3] bg-white text-[13px] font-mono text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                      placeholder="#18181B"
+                      className="h-9 w-[112px] px-3 rounded-lg border border-[#D4D4D8] bg-white text-[13px] font-mono text-[#18181B] focus:outline-none focus:border-[#18181B]"
                     />
                   </div>
 
-                  <p className="text-[12px] text-[#6B655C] mt-2 leading-relaxed">
+                  <p className="text-[12px] text-[#52525B] mt-2 leading-relaxed">
                     Chữ tự đổi sáng hoặc tối theo màu nền để luôn đọc được. Chọn &quot;Ảnh riêng&quot; nếu muốn dùng ảnh, ảnh sẽ được làm tối nhẹ.
                   </p>
                 </div>
               ) : (
                 <div className="mt-3 space-y-2">
                   <div className="flex items-center gap-4">
-                    <label className="banner-btn-outline cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white hover:bg-[#FAF7EE] text-[#1F1D1A] text-[13px] font-semibold border border-[#1F1D1A] transition-colors">
+                    <label className="banner-btn-outline cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white hover:bg-[#FAFAFA] text-[#18181B] text-[13px] font-semibold border border-[#18181B] transition-colors">
                       {isUploadingImg && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       <span>{draft.bgImageUrl ? 'Chọn ảnh nền khác' : 'Chọn ảnh nền'}</span>
                       <input
@@ -715,13 +715,13 @@ export const ExamCountdownManager: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setDraft((prev) => ({ ...prev, bgImageUrl: undefined }))}
-                        className="text-[13px] text-[#6B655C] hover:text-[#B4281F] underline underline-offset-2 cursor-pointer"
+                        className="text-[13px] text-[#52525B] hover:text-[#D32F2F] underline underline-offset-2 cursor-pointer"
                       >
                         Xóa ảnh
                       </button>
                     )}
                   </div>
-                  <p className="text-[12px] text-[#6B655C] leading-relaxed">
+                  <p className="text-[12px] text-[#52525B] leading-relaxed">
                     JPG, PNG hoặc WebP tối đa 2 MB. Hệ thống tự phủ lớp tối nhẹ lên ảnh để số đếm ngược luôn rõ nét.
                   </p>
                 </div>
@@ -730,13 +730,13 @@ export const ExamCountdownManager: React.FC = () => {
 
             {/* Hiện cho */}
             <div>
-              <label className="block text-[13px] font-bold text-[#1F1D1A] mb-1.5">
+              <label className="block text-[13px] font-bold text-[#18181B] mb-1.5">
                 Hiện cho
               </label>
               <select
                 value={draft.audienceClassId}
                 onChange={(e) => setDraft((prev) => ({ ...prev, audienceClassId: e.target.value }))}
-                className="w-full h-10 px-3 rounded-lg border border-[#D9D2C3] bg-white text-[13.5px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                className="w-full h-10 px-3 rounded-lg border border-[#D4D4D8] bg-white text-[13.5px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
               >
                 <option value="ALL">Tất cả học sinh</option>
                 {classes.map((cls) => (
@@ -749,7 +749,7 @@ export const ExamCountdownManager: React.FC = () => {
 
             {/* Khi đến giờ thi */}
             <div>
-              <label className="block text-[13px] font-bold text-[#1F1D1A] mb-1.5">
+              <label className="block text-[13px] font-bold text-[#18181B] mb-1.5">
                 Khi đến giờ thi
               </label>
               <select
@@ -760,7 +760,7 @@ export const ExamCountdownManager: React.FC = () => {
                     expireBehavior: e.target.value as ExamExpireBehavior,
                   }))
                 }
-                className="w-full h-10 px-3 rounded-lg border border-[#D9D2C3] bg-white text-[13.5px] text-[#1F1D1A] focus:outline-none focus:border-[#1F1D1A]"
+                className="w-full h-10 px-3 rounded-lg border border-[#D4D4D8] bg-white text-[13.5px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
               >
                 <option value="ongoing_1d">Hiện &quot;Đang diễn ra&quot;, sau 1 ngày tự ẩn</option>
                 <option value="hide_immediately">Tự ẩn ngay khi đến giờ thi</option>
@@ -774,9 +774,9 @@ export const ExamCountdownManager: React.FC = () => {
                 type="checkbox"
                 checked={draft.isActive}
                 onChange={(e) => setDraft((prev) => ({ ...prev, isActive: e.target.checked }))}
-                className="w-4 h-4 rounded accent-[#B4281F] cursor-pointer"
+                className="w-4 h-4 rounded accent-[#D32F2F] cursor-pointer"
               />
-              <span className="text-[13.5px] font-medium text-[#1F1D1A]">
+              <span className="text-[13.5px] font-medium text-[#18181B]">
                 Đang hiện trên trang chủ học sinh
               </span>
             </label>
@@ -784,14 +784,14 @@ export const ExamCountdownManager: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-4 pt-5 mt-6 border-t border-[#E6E0D3]">
+        <div className="flex items-center justify-between gap-4 pt-5 mt-6 border-t border-[#E4E4E7]">
           <div>
             {editingObj && (
               <button
                 type="button"
                 disabled={isSaving}
                 onClick={() => handleDeleteExam(editingObj)}
-                className="text-[13px] text-[#6B655C] hover:text-[#B4281F] underline underline-offset-2 cursor-pointer transition-colors disabled:opacity-40"
+                className="text-[13px] text-[#52525B] hover:text-[#D32F2F] underline underline-offset-2 cursor-pointer transition-colors disabled:opacity-40"
               >
                 Xóa kỳ thi này
               </button>
@@ -803,14 +803,14 @@ export const ExamCountdownManager: React.FC = () => {
               type="button"
               disabled={isSaving}
               onClick={handleCancelEdit}
-              className="text-[13.5px] font-semibold text-[#1F1D1A] hover:text-[#B4281F] cursor-pointer transition-colors disabled:opacity-40"
+              className="text-[13.5px] font-semibold text-[#18181B] hover:text-[#D32F2F] cursor-pointer transition-colors disabled:opacity-40"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSaving || isUploadingImg}
-              className="px-5 py-2.5 rounded-lg bg-[#B4281F] hover:bg-[#962018] text-white text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{editingObj ? 'Lưu thay đổi' : 'Thêm kỳ thi'}</span>
