@@ -2,10 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
 import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
 import {
+  isClassOwner,
   isProblemInClass,
   isTopicAssignedToClass,
   isResourceOwnedByTeacher,
   mergeTeacherTopicClassIds,
+  normalizeCoTeacherIds,
+  normalizeOwnerEmail,
   type Submission,
 } from '../../types/judge';
 import { apiService } from '../../services/apiService';
@@ -1358,19 +1361,73 @@ export const TeacherClassDetail: React.FC<TeacherClassDetailProps> = ({
             )}
           </div>
 
-          <div className="border-t border-[#D4D4D8] pt-5">
-            <h3 className="text-[16px] font-bold text-[#D32F2F]">Xóa lớp học</h3>
-            <p className="text-[14px] text-[#52525B] mt-1 mb-4">
-              Xóa lớp sẽ ngắt liên kết học sinh khỏi lớp này. Các bài tập và bộ test trong Kho bài vẫn được giữ nguyên.
-            </p>
-            <button
-              type="button"
-              onClick={handleDeleteCurrentClass}
-              className="px-4 py-2 rounded-[8px] border-[1.5px] border-[#D32F2F] text-[#D32F2F] hover:bg-[#D32F2F] hover:text-white text-[14px] font-semibold transition-colors cursor-pointer"
-            >
-              Xóa lớp "{currentClass.className}"
-            </button>
-          </div>
+          {/* Đội ngũ giảng dạy (chỉ xem - quyền chỉnh sửa thuộc FAMINH Admin) */}
+          {(() => {
+            const ownerEmail = normalizeOwnerEmail(currentClass.teacherId);
+            const coTeachers = normalizeCoTeacherIds(currentClass.coTeacherIds, currentClass.teacherId);
+            const isOwner = isClassOwner(currentClass, adminEmail);
+            return (
+              <div className="border-t border-[#D4D4D8] pt-5 space-y-3">
+                <div>
+                  <h3 className="text-[16px] font-bold text-[#18181B]">
+                    Giáo viên giảng dạy lớp này
+                  </h3>
+                  <p className="text-[13.5px] text-[#52525B] mt-1">
+                    Danh sách giáo viên phụ trách và đồng giảng dạy. Việc thêm hoặc gỡ giáo viên đồng giảng dạy do FAMINH Admin quản lý.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#18181B] bg-[#F4F4F5] text-[13px]">
+                    <span className="px-1.5 py-0.5 rounded bg-[#18181B] text-white text-[10.5px] font-bold uppercase">
+                      Chính
+                    </span>
+                    <span className="font-mono text-[12.5px] font-semibold text-[#18181B]">
+                      {ownerEmail}
+                    </span>
+                  </div>
+                  {coTeachers.map((coEmail) => (
+                    <div
+                      key={coEmail}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#F59E0B]/50 bg-[#FFFBEB] text-[13px]"
+                    >
+                      <span className="px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10.5px] font-bold uppercase">
+                        Đồng dạy
+                      </span>
+                      <span className="font-mono text-[12.5px] font-semibold text-[#18181B]">
+                        {coEmail}
+                      </span>
+                    </div>
+                  ))}
+                  {coTeachers.length === 0 && (
+                    <span className="text-[13px] text-[#52525B] italic">
+                      Chưa có giáo viên đồng giảng dạy.
+                    </span>
+                  )}
+                </div>
+                {!isOwner && !isSuperAdmin && (
+                  <p className="text-[12.5px] text-[#92400E]">
+                    Bạn đang tham gia lớp với vai trò giáo viên đồng giảng dạy (không có quyền xóa lớp).
+                  </p>
+                )}
+              </div>
+            );
+          })()}
+
+          {(isSuperAdmin || isClassOwner(currentClass, adminEmail)) && (
+            <div className="border-t border-[#D4D4D8] pt-5">
+              <h3 className="text-[16px] font-bold text-[#D32F2F]">Xóa lớp học</h3>
+              <p className="text-[14px] text-[#52525B] mt-1 mb-4">
+                Xóa lớp sẽ ngắt liên kết học sinh khỏi lớp này. Các bài tập và bộ test trong Kho bài vẫn được giữ nguyên.
+              </p>
+              <button
+                type="button"
+                onClick={handleDeleteCurrentClass}
+                className="px-4 py-2 rounded-[8px] border-[1.5px] border-[#D32F2F] text-[#D32F2F] hover:bg-[#D32F2F] hover:text-white text-[14px] font-semibold transition-colors cursor-pointer"
+              >
+                Xóa lớp "{currentClass.className}"
+              </button>
+            </div>
+          )}
         </div>
       )}
 

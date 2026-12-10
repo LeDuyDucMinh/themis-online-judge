@@ -13,7 +13,9 @@ import {
   type HomeBanner,
   type ExamCountdown,
   normalizeOwnerEmail,
-  isResourceOwnedByTeacher,
+  normalizeCoTeacherIds,
+  isClassOwner,
+  isTeacherAssignedToClass,
 } from '../types/judge';
 import { storageService, resolveStudentFullName } from '../services/storageService';
 import { apiService } from '../services/apiService';
@@ -69,6 +71,7 @@ interface JudgeContextType {
   teachers: StudentUser[];
   updateUserRole: (userId: string, email: string, newRole: 'teacher' | 'student') => Promise<void>;
   reassignClassTeacher: (classId: string, newTeacherEmail: string) => Promise<void>;
+  updateClassCoTeachers: (classId: string, coTeacherEmails: string[]) => Promise<void>;
   isAuthLoading: boolean;
   isAuthModalOpen: boolean;
   setIsAuthModalOpen: (open: boolean) => void;
@@ -382,12 +385,12 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   // Cô lập lớp học giữa các Giáo viên:
   // - FAMINH Admin (isInAdminPortal): thấy toàn bộ lớp trên hệ thống
-  // - FAMINH Teacher (effectiveIsAdminAuthenticated && !isInAdminPortal): chỉ thấy lớp thuộc quyền sở hữu của giáo viên hiện tại
+  // - FAMINH Teacher (effectiveIsAdminAuthenticated && !isInAdminPortal): chỉ thấy lớp mình là chủ lớp hoặc đồng giảng dạy
   // - Học sinh: thấy toàn bộ lớp để tham gia theo mã và hiển thị lớp đã vào
   const classes = useMemo(() => {
     if (isInAdminPortal) return allClasses;
     if (effectiveIsAdminAuthenticated) {
-      return allClasses.filter((cls) => isResourceOwnedByTeacher(cls.teacherId, effectiveAdminEmail));
+      return allClasses.filter((cls) => isTeacherAssignedToClass(cls, effectiveAdminEmail));
     }
     return allClasses;
   }, [allClasses, isInAdminPortal, effectiveIsAdminAuthenticated, effectiveAdminEmail]);
@@ -439,6 +442,11 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const deleteClass = async (id: string): Promise<void> => {
+    const targetClass = allClasses.find((c) => c.id === id) || storageService.getClassById(id);
+    if (!effectiveIsSuperAdmin && targetClass && !isClassOwner(targetClass, effectiveAdminEmail)) {
+      showToast('Không có quyền xóa lớp', 'Chỉ Giáo viên chủ lớp hoặc FAMINH Admin mới được xóa lớp học này.', 'warning');
+      return;
+    }
     storageService.deleteClass(id);
     try {
       await apiService.deleteClassroom(id);
@@ -2093,7 +2101,9 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       showToast('Email không hợp lệ', 'Vui lòng chọn hoặc nhập email giáo viên hợp lệ.', 'error');
       return;
     }
-    storageService.updateClass(classId, { teacherId: cleanEmail });
+    const existing = storageService.getClassById(classId) || allClasses.find((c) => c.id === classId);
+    const nextCoTeachers = normalizeCoTeacherIds(existing?.coTeacherIds, cleanEmail);
+    storageService.updateClass(classId, { teacherId: cleanEmail, coTeacherIds: nextCoTeachers });
     const updated = storageService.getClassById(classId);
     if (updated) {
       try {
@@ -2108,6 +2118,39 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     showToast(
       'Đã đổi giáo viên phụ trách',
       `Lớp "${updated?.className || classId}" hiện do ${cleanEmail} phụ trách.`,
+      'success'
+    );
+  };
+
+  // Admin cập nhật danh sách giáo viên đồng giảng dạy (co-teachers) cho 1 lớp học
+  const updateClassCoTeachers = async (classId: string, coTeacherEmails: string[]): Promise<void> => {
+    if (!effectiveIsSuperAdmin) {
+      showToast('Chỉ dành cho FAMINH Admin', 'Chỉ FAMINH Admin mới có quyền thêm hoặc gỡ giáo viên đồng giảng dạy.', 'error');
+      return;
+    }
+    const existing = storageService.getClassById(classId) || allClasses.find((c) => c.id === classId);
+    if (!existing) {
+      showToast('Không tìm thấy lớp', 'Lớp học không còn tồn tại.', 'warning');
+      return;
+    }
+    const normalized = normalizeCoTeacherIds(coTeacherEmails, existing.teacherId);
+    storageService.updateClass(classId, { coTeacherIds: normalized });
+    const updated = storageService.getClassById(classId);
+    if (updated) {
+      try {
+        await apiService.saveClassroom(updated);
+      } catch (e) {
+        console.warn('[JudgeContext] Lỗi lưu giáo viên đồng giảng dạy lên Cloud:', e);
+        showToast('Lỗi đồng bộ Cloud', 'Chưa thể lưu danh sách giáo viên đồng giảng dạy lên Cloud.', 'error');
+        throw e;
+      }
+    }
+    setAllClasses(storageService.getClasses());
+    showToast(
+      'Đã cập nhật giáo viên đồng giảng dạy',
+      normalized.length > 0
+        ? `Lớp "${existing.className}" hiện có ${normalized.length} giáo viên đồng giảng dạy.`
+        : `Lớp "${existing.className}" hiện chỉ có giáo viên chủ lớp phụ trách.`,
       'success'
     );
   };
@@ -3068,6 +3111,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         teachers,
         updateUserRole,
         reassignClassTeacher,
+        updateClassCoTeachers,
         isAuthLoading,
         isAuthModalOpen,
         setIsAuthModalOpen,

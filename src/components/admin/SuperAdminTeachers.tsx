@@ -1,6 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
-import { normalizeOwnerEmail, type Classroom, type StudentUser } from '../../types/judge';
+import {
+  isClassOwner,
+  normalizeCoTeacherIds,
+  normalizeOwnerEmail,
+  type Classroom,
+  type StudentUser,
+} from '../../types/judge';
 
 interface SuperAdminTeachersProps {
   onOpenTeacherClasses: (teacherEmail: string, classId?: string) => void;
@@ -57,8 +63,17 @@ export const SuperAdminTeachers: React.FC<SuperAdminTeachersProps> = ({
     });
 
     allClasses.forEach((cls) => {
-      const row = getOrCreate(cls.teacherId);
-      row.classes.push(cls);
+      const assignedEmails = new Set<string>([
+        normalizeOwnerEmail(cls.teacherId),
+        ...normalizeCoTeacherIds(cls.coTeacherIds, cls.teacherId),
+      ]);
+      assignedEmails.forEach((email) => {
+        if (!email) return;
+        const row = getOrCreate(email);
+        if (!row.classes.some((c) => c.id === cls.id)) {
+          row.classes.push(cls);
+        }
+      });
     });
 
     map.forEach((row) => {
@@ -114,7 +129,7 @@ export const SuperAdminTeachers: React.FC<SuperAdminTeachersProps> = ({
       <div className="fj-card-subtle px-4 py-3 rounded-lg border border-[#D4D4D8] text-[13.5px] text-[#52525B]">
         Quyền Giáo viên (<code className="font-mono text-[#18181B]">role = &apos;teacher&apos;</code>) được Admin
         cấp và thu hồi trực tiếp trên Supabase Dashboard (<code className="font-mono text-[#18181B]">public.profiles</code>).
-        Mỗi giáo viên chỉ nhìn thấy các lớp học và học sinh do mình phụ trách.
+        Mỗi giáo viên chỉ nhìn thấy các lớp học và học sinh do mình phụ trách hoặc được Admin gán đồng giảng dạy.
       </div>
 
       {/* Tìm kiếm */}
@@ -194,20 +209,32 @@ export const SuperAdminTeachers: React.FC<SuperAdminTeachersProps> = ({
                       <span className="text-xs text-[#52525B]">Chưa mở lớp nào</span>
                     ) : (
                       <>
-                        {row.classes.map((cls) => (
-                          <button
-                            key={cls.id}
-                            type="button"
-                            onClick={() => onOpenTeacherClasses(row.email, cls.id)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[#D4D4D8] bg-[#FFFFFF] hover:border-[#18181B] text-[12.5px] font-semibold text-[#18181B] transition-colors cursor-pointer"
-                            title="Bấm để mở quản lý lớp này"
-                          >
-                            <span>{cls.className}</span>
-                            <span className="font-mono text-[11px] text-[#52525B]">
-                              {cls.joinCode}
-                            </span>
-                          </button>
-                        ))}
+                        {row.classes.map((cls) => {
+                          const isOwner = isClassOwner(cls, row.email);
+                          return (
+                            <button
+                              key={cls.id}
+                              type="button"
+                              onClick={() => onOpenTeacherClasses(row.email, cls.id)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[#D4D4D8] bg-[#FFFFFF] hover:border-[#18181B] text-[12.5px] font-semibold text-[#18181B] transition-colors cursor-pointer"
+                              title={
+                                isOwner
+                                  ? 'Bấm để mở quản lý lớp này'
+                                  : 'Giáo viên đồng giảng dạy — Bấm để mở quản lý lớp'
+                              }
+                            >
+                              <span>{cls.className}</span>
+                              {!isOwner && (
+                                <span className="px-1 py-0.2 rounded bg-[#FEF3C7] text-[#92400E] text-[10.5px] font-bold">
+                                  Đồng dạy
+                                </span>
+                              )}
+                              <span className="font-mono text-[11px] text-[#52525B]">
+                                {cls.joinCode}
+                              </span>
+                            </button>
+                          );
+                        })}
                         <button
                           type="button"
                           onClick={() => onOpenTeacherClasses(row.email)}

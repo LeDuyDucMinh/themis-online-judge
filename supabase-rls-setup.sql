@@ -217,8 +217,35 @@ CREATE POLICY "profiles_delete_policy" ON public.profiles
 -- CHÍNH SÁCH BẢO MẬT (POLICIES) CHO BẢNG CLASSROOMS
 -- ==============================================================================
 ALTER TABLE public.classrooms ADD COLUMN IF NOT EXISTS teacher_id TEXT;
+ALTER TABLE public.classrooms ADD COLUMN IF NOT EXISTS co_teacher_ids TEXT[] DEFAULT '{}'::TEXT[];
 CREATE INDEX IF NOT EXISTS idx_classrooms_teacher_id
   ON public.classrooms (LOWER(TRIM(teacher_id)));
+CREATE INDEX IF NOT EXISTS idx_classrooms_co_teacher_ids
+  ON public.classrooms USING GIN (co_teacher_ids);
+
+CREATE OR REPLACE FUNCTION public.is_classroom_teacher(
+  p_teacher_id TEXT,
+  p_co_teacher_ids TEXT[]
+)
+RETURNS BOOLEAN AS $$
+DECLARE
+  v_email TEXT;
+BEGIN
+  v_email := public.current_user_email();
+  IF v_email IS NULL OR v_email = '' THEN
+    RETURN FALSE;
+  END IF;
+
+  RETURN (
+    LOWER(TRIM(COALESCE(p_teacher_id, ''))) = v_email
+    OR EXISTS (
+      SELECT 1
+      FROM unnest(COALESCE(p_co_teacher_ids, ARRAY[]::TEXT[])) AS co_email
+      WHERE LOWER(TRIM(COALESCE(co_email, ''))) = v_email
+    )
+  );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth;
 
 DROP POLICY IF EXISTS "classrooms_select_policy" ON public.classrooms;
 CREATE POLICY "classrooms_select_policy" ON public.classrooms
@@ -233,7 +260,7 @@ CREATE POLICY "classrooms_select_policy" ON public.classrooms
         public.is_super_admin()
         OR (
           public.is_teacher_only()
-          AND LOWER(TRIM(COALESCE(teacher_id, ''))) = public.current_user_email()
+          AND public.is_classroom_teacher(teacher_id, co_teacher_ids)
         )
         OR (NOT public.is_teacher_only())
       )
@@ -266,6 +293,7 @@ CREATE POLICY "classrooms_insert_policy" ON public.classrooms
         OR (
           public.is_teacher_only()
           AND LOWER(TRIM(COALESCE(teacher_id, ''))) = public.current_user_email()
+          AND COALESCE(cardinality(co_teacher_ids), 0) = 0
         )
       )
     )
@@ -291,7 +319,7 @@ CREATE POLICY "classrooms_update_policy" ON public.classrooms
         public.is_super_admin()
         OR (
           public.is_teacher_only()
-          AND LOWER(TRIM(COALESCE(teacher_id, ''))) = public.current_user_email()
+          AND public.is_classroom_teacher(teacher_id, co_teacher_ids)
         )
       )
     )
@@ -314,7 +342,17 @@ CREATE POLICY "classrooms_update_policy" ON public.classrooms
         public.is_super_admin()
         OR (
           public.is_teacher_only()
-          AND LOWER(TRIM(COALESCE(teacher_id, ''))) = public.current_user_email()
+          AND public.is_classroom_teacher(teacher_id, co_teacher_ids)
+          AND LOWER(TRIM(COALESCE(teacher_id, ''))) IS NOT DISTINCT FROM (
+            SELECT LOWER(TRIM(COALESCE(c0.teacher_id, '')))
+            FROM public.classrooms c0
+            WHERE c0.id = classrooms.id
+          )
+          AND COALESCE(co_teacher_ids, ARRAY[]::TEXT[]) IS NOT DISTINCT FROM (
+            SELECT COALESCE(c0.co_teacher_ids, ARRAY[]::TEXT[])
+            FROM public.classrooms c0
+            WHERE c0.id = classrooms.id
+          )
         )
       )
     )

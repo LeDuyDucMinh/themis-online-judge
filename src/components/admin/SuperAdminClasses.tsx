@@ -35,9 +35,118 @@ export const SuperAdminClasses: React.FC<SuperAdminClassesProps> = ({
     updateClass,
     deleteClass,
     reassignClassTeacher,
+    updateClassCoTeachers,
     openConfirmModal,
     showToast,
   } = useJudge();
+
+  // State modal quản lý giáo viên đồng giảng dạy (bảng Tất cả lớp học)
+  const [coTeacherModalClass, setCoTeacherModalClass] = useState<(typeof allClasses)[number] | null>(null);
+  const [coTeacherSelection, setCoTeacherSelection] = useState<string[]>([]);
+  const [customCoTeacherInput, setCustomCoTeacherInput] = useState('');
+  const [savingCoTeachers, setSavingCoTeachers] = useState(false);
+
+  // State thêm đồng giảng dạy trong màn Chi tiết lớp
+  const [detailCoTeacherSelect, setDetailCoTeacherSelect] = useState('');
+  const [detailCustomEmail, setDetailCustomEmail] = useState('');
+  const [savingDetailCoTeachers, setSavingDetailCoTeachers] = useState(false);
+
+  const getCoTeachers = (cls: (typeof allClasses)[number] | null | undefined): string[] => {
+    if (!cls || !Array.isArray(cls.coTeacherIds)) return [];
+    const owner = normalizeOwnerEmail(cls.teacherId);
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const raw of cls.coTeacherIds) {
+      const email = normalizeOwnerEmail(raw);
+      if (!email || email === 'admin' || email === owner || seen.has(email)) continue;
+      seen.add(email);
+      result.push(email);
+    }
+    return result;
+  };
+
+  const handleOpenCoTeacherModal = (cls: (typeof allClasses)[number]) => {
+    setCoTeacherModalClass(cls);
+    setCoTeacherSelection(getCoTeachers(cls));
+    setCustomCoTeacherInput('');
+  };
+
+  const handleToggleCoTeacherInModal = (rawEmail: string) => {
+    const email = normalizeOwnerEmail(rawEmail);
+    if (!email) return;
+    setCoTeacherSelection((prev) =>
+      prev.includes(email) ? prev.filter((item) => item !== email) : [...prev, email]
+    );
+  };
+
+  const handleAddCustomCoTeacherInModal = () => {
+    if (!coTeacherModalClass) return;
+    const email = customCoTeacherInput.trim().toLowerCase();
+    if (!email || !email.includes('@')) {
+      showToast('Vui lòng nhập địa chỉ email giáo viên hợp lệ.', 'error');
+      return;
+    }
+    if (email === normalizeOwnerEmail(coTeacherModalClass.teacherId)) {
+      showToast('Email này đã là giáo viên phụ trách chính của lớp.', 'info');
+      return;
+    }
+    setCoTeacherSelection((prev) => (prev.includes(email) ? prev : [...prev, email]));
+    setCustomCoTeacherInput('');
+  };
+
+  const handleConfirmCoTeachersModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!coTeacherModalClass || savingCoTeachers) return;
+    setSavingCoTeachers(true);
+    try {
+      await updateClassCoTeachers(coTeacherModalClass.id, coTeacherSelection);
+      setCoTeacherModalClass(null);
+    } finally {
+      setSavingCoTeachers(false);
+    }
+  };
+
+  const handleAddDetailCoTeacher = async (
+    targetClass: (typeof allClasses)[number],
+    rawEmail: string,
+    clearInput: () => void
+  ) => {
+    const email = rawEmail.trim().toLowerCase();
+    if (!email || !email.includes('@')) {
+      showToast('Vui lòng nhập hoặc chọn email giáo viên hợp lệ.', 'error');
+      return;
+    }
+    if (email === normalizeOwnerEmail(targetClass.teacherId)) {
+      showToast('Giáo viên này đang là người phụ trách chính của lớp.', 'info');
+      return;
+    }
+    const existing = getCoTeachers(targetClass);
+    if (existing.includes(email)) {
+      showToast('Giáo viên này đã được gán đồng giảng dạy lớp.', 'info');
+      return;
+    }
+    setSavingDetailCoTeachers(true);
+    try {
+      await updateClassCoTeachers(targetClass.id, [...existing, email]);
+      clearInput();
+    } finally {
+      setSavingDetailCoTeachers(false);
+    }
+  };
+
+  const handleRemoveDetailCoTeacher = async (
+    targetClass: (typeof allClasses)[number],
+    rawEmail: string
+  ) => {
+    const targetEmail = normalizeOwnerEmail(rawEmail);
+    const next = getCoTeachers(targetClass).filter((e) => e !== targetEmail);
+    setSavingDetailCoTeachers(true);
+    try {
+      await updateClassCoTeachers(targetClass.id, next);
+    } finally {
+      setSavingDetailCoTeachers(false);
+    }
+  };
 
   const [teacherFilter, setTeacherFilter] = useState<string>(initialTeacherFilter || 'ALL');
   const [searchTerm, setSearchTerm] = useState('');
@@ -109,18 +218,25 @@ export const SuperAdminClasses: React.FC<SuperAdminClassesProps> = ({
 
   const filteredClasses = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
+    const filterEmail = teacherFilter !== 'ALL' ? normalizeOwnerEmail(teacherFilter) : '';
     return allClasses.filter((cls) => {
       const owner = normalizeOwnerEmail(cls.teacherId);
-      if (teacherFilter !== 'ALL' && owner !== normalizeOwnerEmail(teacherFilter)) {
+      const coTeachers = getCoTeachers(cls);
+      if (filterEmail && owner !== filterEmail && !coTeachers.includes(filterEmail)) {
         return false;
       }
       if (!q) return true;
       const ownerName = (teacherNameMap.get(owner) || '').toLowerCase();
+      const matchesCoTeacher = coTeachers.some((email) => {
+        const name = (teacherNameMap.get(email) || '').toLowerCase();
+        return email.includes(q) || name.includes(q);
+      });
       return (
         cls.className.toLowerCase().includes(q) ||
         (cls.joinCode || '').toLowerCase().includes(q) ||
         owner.includes(q) ||
-        ownerName.includes(q)
+        ownerName.includes(q) ||
+        matchesCoTeacher
       );
     });
   }, [allClasses, teacherFilter, searchTerm, teacherNameMap]);
@@ -232,6 +348,11 @@ export const SuperAdminClasses: React.FC<SuperAdminClassesProps> = ({
               <p className="text-[14px] text-[#52525B] mt-1">
                 Giáo viên phụ trách: <b className="text-[#18181B]">{ownerName}</b>{' '}
                 <span className="font-mono text-[13px]">({ownerEmail})</span>
+                {getCoTeachers(selectedClass).length > 0 && (
+                  <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-[4px] bg-[#FEF3C7] text-[#92400E] text-[12px] font-semibold">
+                    +{getCoTeachers(selectedClass).length} đồng dạy
+                  </span>
+                )}
               </p>
             </div>
 
@@ -254,6 +375,127 @@ export const SuperAdminClasses: React.FC<SuperAdminClassesProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Giáo viên giảng dạy & Đồng giảng dạy */}
+        {(() => {
+          const detailCoTeachers = getCoTeachers(selectedClass);
+          const availableChoices = Array.from(teacherNameMap.entries())
+            .filter(
+              ([email]) =>
+                email &&
+                email !== 'admin' &&
+                email !== ownerEmail &&
+                !detailCoTeachers.includes(email)
+            )
+            .sort((a, b) => a[1].localeCompare(b[1], 'vi'));
+
+          return (
+            <section className="rounded-xl border border-[#D4D4D8] bg-[#FFFFFF] p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-[16px] font-bold text-[#18181B]">
+                    Giáo viên giảng dạy &amp; Đồng giảng dạy
+                  </h2>
+                  <p className="text-[13px] text-[#52525B] mt-0.5">
+                    Giáo viên đồng giảng dạy có quyền quản lý học sinh, chủ đề, bài tập và xem bài nộp của lớp, nhưng không thể xóa lớp. Chỉ FAMINH Admin mới thêm/gỡ được giáo viên đồng giảng dạy.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#18181B] bg-[#F4F4F5] text-[13px]">
+                  <span className="px-1.5 py-0.5 rounded bg-[#18181B] text-white text-[10.5px] font-bold uppercase">
+                    Chính
+                  </span>
+                  <span className="font-semibold text-[#18181B]">{ownerName}</span>
+                  <span className="font-mono text-[12px] text-[#52525B]">{ownerEmail}</span>
+                </div>
+
+                {detailCoTeachers.map((coEmail) => {
+                  const coName = teacherNameMap.get(coEmail) || coEmail.split('@')[0];
+                  return (
+                    <div
+                      key={coEmail}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#F59E0B]/50 bg-[#FFFBEB] text-[13px]"
+                    >
+                      <span className="px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10.5px] font-bold uppercase">
+                        Đồng dạy
+                      </span>
+                      <span className="font-semibold text-[#18181B]">{coName}</span>
+                      <span className="font-mono text-[12px] text-[#52525B]">{coEmail}</span>
+                      <button
+                        type="button"
+                        disabled={savingDetailCoTeachers}
+                        onClick={() => handleRemoveDetailCoTeacher(selectedClass, coEmail)}
+                        className="p-0.5 text-[#52525B] hover:text-[#D32F2F] disabled:opacity-50 cursor-pointer"
+                        title={`Gỡ ${coEmail} khỏi lớp`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+
+                {detailCoTeachers.length === 0 && (
+                  <span className="text-[13px] text-[#52525B] italic">
+                    Chưa có giáo viên đồng giảng dạy nào.
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-2 border-t border-[#E4E4E7]">
+                <div className="flex items-center gap-2">
+                  <select
+                    value={detailCoTeacherSelect}
+                    onChange={(e) => setDetailCoTeacherSelect(e.target.value)}
+                    className="flex-1 min-w-0 px-3 py-2 bg-white border border-[#D4D4D8] rounded-lg text-[13.5px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
+                  >
+                    <option value="">-- Chọn giáo viên trên hệ thống --</option>
+                    {availableChoices.map(([email, name]) => (
+                      <option key={email} value={email}>
+                        {name} ({email})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!detailCoTeacherSelect || savingDetailCoTeachers}
+                    onClick={() =>
+                      handleAddDetailCoTeacher(selectedClass, detailCoTeacherSelect, () =>
+                        setDetailCoTeacherSelect('')
+                      )
+                    }
+                    className="px-3.5 py-2 rounded-lg bg-[#18181B] hover:bg-[#27272A] disabled:opacity-45 text-white text-[13px] font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    Thêm vào lớp
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="email"
+                    value={detailCustomEmail}
+                    onChange={(e) => setDetailCustomEmail(e.target.value)}
+                    placeholder="Hoặc nhập email giáo viên khác..."
+                    className="flex-1 min-w-0 px-3 py-2 bg-white border border-[#D4D4D8] rounded-lg text-[13.5px] text-[#18181B] placeholder-[#9CA3AF] focus:outline-none focus:border-[#18181B]"
+                  />
+                  <button
+                    type="button"
+                    disabled={!detailCustomEmail.trim() || savingDetailCoTeachers}
+                    onClick={() =>
+                      handleAddDetailCoTeacher(selectedClass, detailCustomEmail, () =>
+                        setDetailCustomEmail('')
+                      )
+                    }
+                    className="px-3.5 py-2 rounded-lg border border-[#18181B] bg-white hover:bg-[#F4F4F5] disabled:opacity-45 text-[#18181B] text-[13px] font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    Thêm email
+                  </button>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
 
         {/* Yêu cầu chờ duyệt */}
         {pendingStudents.length > 0 && (
@@ -443,7 +685,7 @@ export const SuperAdminClasses: React.FC<SuperAdminClassesProps> = ({
           }}
         />
 
-        {/* Modal đổi giáo viên phụ trách */}
+      {/* Modal đổi giáo viên phụ trách */}
         {reassignTargetClass && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
@@ -585,6 +827,7 @@ export const SuperAdminClasses: React.FC<SuperAdminClassesProps> = ({
               {filteredClasses.map((cls, idx) => {
                 const ownerEmail = normalizeOwnerEmail(cls.teacherId);
                 const ownerName = teacherNameMap.get(ownerEmail) || ownerEmail.split('@')[0];
+                const coTeachers = getCoTeachers(cls);
                 const studentCount = getStudentsInClass(cls.id).length;
                 const pendingCount = getPendingStudentsInClass(cls.id).length;
 
@@ -611,6 +854,23 @@ export const SuperAdminClasses: React.FC<SuperAdminClassesProps> = ({
                     <div className="min-w-0">
                       <div className="font-semibold text-[#18181B] truncate">{ownerName}</div>
                       <div className="font-mono text-[12px] text-[#52525B] truncate">{ownerEmail}</div>
+                      {coTeachers.length > 0 && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-[4px] bg-[#FEF3C7] text-[#92400E] text-[11px] font-semibold shrink-0">
+                            +{coTeachers.length} đồng dạy
+                          </span>
+                          <span
+                            className="text-[11.5px] text-[#52525B] truncate max-w-[140px]"
+                            title={coTeachers
+                              .map((e) => `${teacherNameMap.get(e) || e.split('@')[0]} (${e})`)
+                              .join(', ')}
+                          >
+                            {coTeachers
+                              .map((e) => teacherNameMap.get(e) || e.split('@')[0])
+                              .join(', ')}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="text-[13.5px]">
@@ -622,13 +882,20 @@ export const SuperAdminClasses: React.FC<SuperAdminClassesProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center justify-end gap-4 text-[13.5px]">
+                    <div className="flex flex-wrap items-center justify-end gap-3.5 text-[13.5px]">
                       <button
                         type="button"
                         onClick={() => onSelectClassId(cls.id)}
                         className="font-semibold text-[#D32F2F] hover:text-[#B71C1C] cursor-pointer"
                       >
                         Quản lý lớp
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenCoTeacherModal(cls)}
+                        className="text-[#18181B] hover:text-[#D32F2F] underline underline-offset-3 cursor-pointer"
+                      >
+                        Đồng dạy
                       </button>
                       <button
                         type="button"
@@ -652,6 +919,139 @@ export const SuperAdminClasses: React.FC<SuperAdminClassesProps> = ({
           )}
         </div>
       </div>
+
+      {/* Modal quản lý giáo viên đồng giảng dạy */}
+      {coTeacherModalClass && (() => {
+        const modalOwnerEmail = normalizeOwnerEmail(coTeacherModalClass.teacherId);
+        const modalOwnerName = teacherNameMap.get(modalOwnerEmail) || modalOwnerEmail.split('@')[0];
+        const candidateEmails = Array.from(
+          new Set<string>([
+            ...Array.from(teacherNameMap.keys()),
+            ...coTeacherSelection,
+          ])
+        )
+          .filter((email) => email && email !== 'admin' && email !== modalOwnerEmail)
+          .sort((a, b) =>
+            (teacherNameMap.get(a) || a).localeCompare(teacherNameMap.get(b) || b, 'vi')
+          );
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+            onClick={() => !savingCoTeachers && setCoTeacherModalClass(null)}
+          >
+            <form
+              onSubmit={handleConfirmCoTeachersModal}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-xl bg-white border border-[#D4D4D8] p-6 shadow-xl space-y-4 text-[#18181B]"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-[#D4D4D8]">
+                <div>
+                  <h3 className="text-[18px] font-bold">Giáo viên đồng giảng dạy</h3>
+                  <p className="text-[13px] text-[#52525B] mt-0.5">
+                    Lớp <b className="text-[#18181B]">{coTeacherModalClass.className}</b> · GV chính:{' '}
+                    <span className="font-mono text-[12px]">{modalOwnerName} ({modalOwnerEmail})</span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !savingCoTeachers && setCoTeacherModalClass(null)}
+                  className="p-1 text-[#52525B] hover:text-[#18181B] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                {candidateEmails.length === 0 ? (
+                  <p className="text-[13px] text-[#52525B] py-3">
+                    Chưa có tài khoản giáo viên nào khác trên hệ thống. Bạn có thể thêm trực tiếp bằng email bên dưới.
+                  </p>
+                ) : (
+                  candidateEmails.map((email) => {
+                    const checked = coTeacherSelection.includes(email);
+                    const displayName = teacherNameMap.get(email) || email.split('@')[0];
+                    return (
+                      <label
+                        key={email}
+                        className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors ${
+                          checked
+                            ? 'border-[#18181B] bg-[#FFFBEB]'
+                            : 'border-[#E4E4E7] hover:border-[#D4D4D8]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => handleToggleCoTeacherInModal(email)}
+                            className="w-4 h-4 accent-[#D32F2F]"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[13.5px] text-[#18181B] truncate">
+                              {displayName}
+                            </div>
+                            <div className="font-mono text-[12px] text-[#52525B] truncate">
+                              {email}
+                            </div>
+                          </div>
+                        </div>
+                        {checked && (
+                          <span className="px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[11px] font-bold shrink-0">
+                            Đồng dạy
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="pt-2 border-t border-[#E4E4E7] space-y-2">
+                <label className="block text-[12.5px] font-semibold text-[#52525B]">
+                  Thêm giáo viên bằng email (nếu chưa hiện trong danh sách)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="email"
+                    value={customCoTeacherInput}
+                    onChange={(e) => setCustomCoTeacherInput(e.target.value)}
+                    placeholder="giaovien@gmail.com"
+                    className="flex-1 px-3 py-2 bg-white border border-[#D4D4D8] rounded-lg text-[13.5px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCustomCoTeacherInModal}
+                    className="px-3.5 py-2 rounded-lg border border-[#18181B] bg-white hover:bg-[#F4F4F5] text-[13px] font-semibold cursor-pointer"
+                  >
+                    Thêm
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E4E4E7]">
+                <button
+                  type="button"
+                  disabled={savingCoTeachers}
+                  onClick={() => setCoTeacherModalClass(null)}
+                  className="px-4 py-2 rounded-lg border border-[#D4D4D8] text-[13.5px] font-semibold text-[#52525B] hover:text-[#18181B] cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCoTeachers}
+                  className="px-4 py-2 rounded-lg bg-[#D32F2F] hover:bg-[#B71C1C] disabled:opacity-50 text-white text-[13.5px] font-semibold cursor-pointer"
+                >
+                  {savingCoTeachers
+                    ? 'Đang lưu...'
+                    : `Lưu (${coTeacherSelection.length} giáo viên đồng dạy)`}
+                </button>
+              </div>
+            </form>
+          </div>
+        );
+      })()}
 
       {/* Modal đổi giáo viên phụ trách */}
       {reassignTargetClass && (

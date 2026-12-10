@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
 import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
-import type { Classroom } from '../../types/judge';
+import {
+  isClassOwner,
+  normalizeCoTeacherIds,
+  normalizeOwnerEmail,
+  type Classroom,
+} from '../../types/judge';
 import { getRemainingDays } from '../../utils/serverTime';
 import { PaymentConfigModal } from './PaymentConfigModal';
 import { X, QrCode } from 'lucide-react';
@@ -9,6 +14,8 @@ import { X, QrCode } from 'lucide-react';
 export const TeacherClassList: React.FC = () => {
   const {
     classes,
+    adminEmail,
+    isSuperAdmin,
     createClass,
     updateClass,
     deleteClass,
@@ -251,15 +258,37 @@ export const TeacherClassList: React.FC = () => {
               const tutorMeta = [academicProfile?.formatLabel, academicProfile?.scheduleLabel]
                 .filter(Boolean)
                 .join(' · ');
+              const isOwner = isClassOwner(cls, adminEmail);
+              const coTeachers = normalizeCoTeacherIds(cls.coTeacherIds, cls.teacherId);
+              const ownerEmail = normalizeOwnerEmail(cls.teacherId);
+
               return (
                 <div
                   key={cls.id}
                   className="fj-row-hover py-4 grid grid-cols-[1.6fr_150px_90px_1.4fr_190px] gap-4 items-center text-[14px]"
                 >
                   <div className="min-w-0">
-                    <span className="font-bold text-[#18181B] text-[15px] block truncate">
-                      {cls.className}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-bold text-[#18181B] text-[15px] truncate">
+                        {cls.className}
+                      </span>
+                      {!isOwner && (
+                        <span
+                          className="px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[11px] font-bold shrink-0"
+                          title={`Giáo viên chính: ${ownerEmail}`}
+                        >
+                          Đồng giảng dạy
+                        </span>
+                      )}
+                      {coTeachers.length > 0 && (
+                        <span
+                          className="px-1.5 py-0.5 rounded bg-[#F4F4F5] border border-[#D4D4D8] text-[#52525B] text-[11px] font-semibold shrink-0"
+                          title={`Cùng giảng dạy: ${coTeachers.join(', ')}`}
+                        >
+                          +{coTeachers.length} GV cùng dạy
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[12.5px] text-[#52525B] flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                       <span className={hasStk ? 'text-[#B35F00] font-semibold' : 'text-[#1B8A4B] font-semibold'}>
                         {hasStk ? (payCfg?.tuitionFee ? `Có STK · ${payCfg.tuitionFee}` : 'Có STK') : 'Miễn phí'}
@@ -325,13 +354,15 @@ export const TeacherClassList: React.FC = () => {
                     >
                       Sửa
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteClass(cls)}
-                      className="text-[13.5px] text-[#52525B] hover:text-[#D32F2F] cursor-pointer ml-3"
-                    >
-                      Xóa
-                    </button>
+                    {(isSuperAdmin || isOwner) && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteClass(cls)}
+                        className="text-[13.5px] text-[#52525B] hover:text-[#D32F2F] cursor-pointer ml-3"
+                      >
+                        Xóa
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setActiveClassId(cls.id)}

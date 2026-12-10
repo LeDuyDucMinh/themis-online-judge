@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
-import { normalizeOwnerEmail } from '../../types/judge';
+import { normalizeCoTeacherIds, normalizeOwnerEmail } from '../../types/judge';
 import { computeExamState, sortExamCountdowns } from '../common/ExamCountdownCard';
 import {
   checkJudgeServerHealthCached,
@@ -115,14 +115,23 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
     });
 
     allClasses.forEach((cls) => {
-      const entry = ensureEntry(cls.teacherId, 'teacher');
-      entry.classCount += 1;
+      const assignedEmails = new Set<string>([
+        normalizeOwnerEmail(cls.teacherId),
+        ...normalizeCoTeacherIds(cls.coTeacherIds, cls.teacherId),
+      ]);
       const clsStudents = getStudentsInClass(cls.id);
-      clsStudents.forEach((s) => {
-        const key = (s.email || s.username || s.id || '').trim().toLowerCase();
-        if (key) entry.studentIds.add(key);
+      const clsPendingCount = getPendingStudentsInClass(cls.id).length;
+
+      assignedEmails.forEach((email) => {
+        if (!email) return;
+        const entry = ensureEntry(email, 'teacher');
+        entry.classCount += 1;
+        clsStudents.forEach((s) => {
+          const key = (s.email || s.username || s.id || '').trim().toLowerCase();
+          if (key) entry.studentIds.add(key);
+        });
+        entry.pendingCount += clsPendingCount;
       });
-      entry.pendingCount += getPendingStudentsInClass(cls.id).length;
     });
 
     return Array.from(emailMap.values()).sort((a, b) => {

@@ -20,6 +20,9 @@ import {
   mergeTeacherTopicClassIds,
   type Problem,
   type Submission,
+  normalizeCoTeacherIds,
+  isClassOwner,
+  isTeacherAssignedToClass,
   type StudentUser,
   type Topic,
   type Classroom,
@@ -881,6 +884,35 @@ OUTPUT:
       false
     );
     assert.deepEqual(mergedWhenBRemoves, ['ALL', 'cls_a1'], 'Bo chon lop B khong duoc xoa lop A hay ALL');
+  });
+
+  await runTest('Co-teachers: normalizeCoTeacherIds, isClassOwner va isTeacherAssignedToClass', () => {
+    const normalized = normalizeCoTeacherIds(
+      ['  Co1@Gmail.com ', 'owner@gmail.com', 'co1@gmail.com', 'admin', '', 'CO2@gmail.com'],
+      'Owner@gmail.com'
+    );
+    assert.deepEqual(
+      normalized,
+      ['co1@gmail.com', 'co2@gmail.com'],
+      'Phai chuan hoa lowercase, loai trung lap, loai owner va loai system admin'
+    );
+
+    const sharedClass: Classroom = {
+      id: 'cls_shared',
+      className: 'Lop Nhieu GV',
+      description: '',
+      teacherId: 'owner@gmail.com',
+      coTeacherIds: ['co1@gmail.com', 'co2@gmail.com'],
+      joinCode: 'SHARE1',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    assert.equal(isClassOwner(sharedClass, 'OWNER@gmail.com'), true, 'GV chinh phai la owner');
+    assert.equal(isClassOwner(sharedClass, 'co1@gmail.com'), false, 'GV dong giang day KHONG phai owner (khong duoc xoa lop)');
+    assert.equal(isTeacherAssignedToClass(sharedClass, 'owner@gmail.com'), true, 'GV chinh phai xem/quan ly duoc lop');
+    assert.equal(isTeacherAssignedToClass(sharedClass, 'CO1@gmail.com'), true, 'GV dong giang day phai xem/quan ly duoc lop');
+    assert.equal(isTeacherAssignedToClass(sharedClass, 'co2@gmail.com'), true, 'GV dong giang day thu 2 phai xem/quan ly duoc lop');
+    assert.equal(isTeacherAssignedToClass(sharedClass, 'stranger@gmail.com'), false, 'GV khac khong duoc gán khong duoc thay lop');
   });
 
   console.log('\n====================================================');

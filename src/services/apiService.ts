@@ -1,5 +1,5 @@
 import type { Problem, TestCase, Submission, Classroom, ClassStudent, StudentUser, Topic, TestResult, AccountRole, HomeBanner, ExamCountdown } from '../types/judge';
-import { normalizeOwnerEmail } from '../types/judge';
+import { normalizeOwnerEmail, normalizeCoTeacherIds } from '../types/judge';
 import { idbService } from './db';
 import { storageService, DEFAULT_ADMIN_PASSWORD, type ResourceOwnersMap } from './storageService';
 import { observeCloudTimestamp, observeResponseDateHeader } from '../utils/serverTime';
@@ -350,6 +350,10 @@ export const apiService = {
             if (parsed && typeof parsed === 'object') {
               const merged: ResourceOwnersMap = {
                 classes: { ...localOwners.classes, ...(parsed.classes || {}) },
+                classCoTeachers: {
+                  ...(localOwners.classCoTeachers || {}),
+                  ...(parsed.classCoTeachers || {}),
+                },
                 topics: { ...localOwners.topics, ...(parsed.topics || {}) },
                 problems: { ...localOwners.problems, ...(parsed.problems || {}) },
               };
@@ -581,14 +585,21 @@ export const apiService = {
                   c.join_code !== 'OXYZ' &&
                   c.class_name !== 'Lớp Học FAMINH'
               )
-              .map((c: any): Classroom => ({
-                id: c.id,
-                className: c.class_name || 'Lớp học',
-                description: c.description || '',
-                teacherId: normalizeOwnerEmail(c.teacher_id || owners.classes[c.id]),
-                joinCode: c.join_code || '',
-                createdAt: c.created_at || new Date().toISOString(),
-              }));
+              .map((c: any): Classroom => {
+                const resolvedTeacherId = normalizeOwnerEmail(c.teacher_id || owners.classes[c.id]);
+                const rawCo = Array.isArray(c.co_teacher_ids)
+                  ? c.co_teacher_ids
+                  : owners.classCoTeachers?.[c.id];
+                return {
+                  id: c.id,
+                  className: c.class_name || 'Lớp học',
+                  description: c.description || '',
+                  teacherId: resolvedTeacherId,
+                  coTeacherIds: normalizeCoTeacherIds(rawCo, resolvedTeacherId),
+                  joinCode: c.join_code || '',
+                  createdAt: c.created_at || new Date().toISOString(),
+                };
+              });
 
             // ĐỒNG BỘ CHUẨN TỪ CLOUD (SINGLE SOURCE OF TRUTH):
             // Supabase Cloud là chân lý duy nhất. Lớp đã xóa trên Cloud thì client PHẢI XÓA THEO!
@@ -610,11 +621,16 @@ export const apiService = {
    */
   async saveClassroom(cls: Classroom): Promise<void> {
     if (!cls || !cls.id) return;
+    const normalizedOwner = normalizeOwnerEmail(cls.teacherId);
+    const normalizedCoTeachers = normalizeCoTeacherIds(cls.coTeacherIds, normalizedOwner);
+    const owners = storageService.getResourceOwners();
     if (cls.teacherId) {
-      const owners = storageService.getResourceOwners();
-      owners.classes[cls.id] = normalizeOwnerEmail(cls.teacherId);
-      await this.saveResourceOwners(owners);
+      owners.classes[cls.id] = normalizedOwner;
     }
+    owners.classCoTeachers = owners.classCoTeachers || {};
+    owners.classCoTeachers[cls.id] = normalizedCoTeachers;
+    await this.saveResourceOwners(owners);
+
     if (!isSupabaseConfigured()) return;
     try {
       const targetUrl = `${ENV.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/classrooms?on_conflict=id`;
@@ -625,38 +641,39 @@ export const apiService = {
         join_code: cls.joinCode || 'OXYZ',
         updated_at: new Date().toISOString(),
       };
-      const payloadWithTeacher = {
-        ...baseBody,
-        teacher_id: normalizeOwnerEmail(cls.teacherId),
-      };
-      let res = await fetch(targetUrl, {
-        method: 'POST',
-        headers: {
-          ...this.getAntiCacheHeaders(),
-          'Content-Type': 'application/json',
-          Prefer: 'resolution=merge-duplicates',
-        },
-        body: JSON.stringify(payloadWithTeacher),
-      });
-      if (!res.ok && res.status === 400) {
+      const candidates: Array<Record<string, unknown>> = [
+        { ...baseBody, teacher_id: normalizedOwner, co_teacher_ids: normalizedCoTeachers },
+        { ...baseBody, teacher_id: normalizedOwner },
+        baseBody,
+      ];
+
+      let lastErrMsg = '';
+      let savedOk = false;
+      for (let i = 0; i < candidates.length; i++) {
+        const res = await fetch(targetUrl, {
+          method: 'POST',
+          headers: {
+            ...this.getAntiCacheHeaders(),
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates',
+          },
+          body: JSON.stringify(candidates[i]),
+        });
+        if (res.ok) {
+          savedOk = true;
+          break;
+        }
         const detail = await res.text();
-        if (detail.toLowerCase().includes('teacher_id')) {
-          res = await fetch(targetUrl, {
-            method: 'POST',
-            headers: {
-              ...this.getAntiCacheHeaders(),
-              'Content-Type': 'application/json',
-              Prefer: 'resolution=merge-duplicates',
-            },
-            body: JSON.stringify(baseBody),
-          });
-        } else {
-          throw new Error(`Lỗi lưu lớp học (${res.status}): ${detail.slice(0, 150)}`);
+        lastErrMsg = `Lỗi lưu lớp học (${res.status}): ${detail.slice(0, 150)}`;
+        const lower = detail.toLowerCase();
+        const isMissingColumn =
+          res.status === 400 && (lower.includes('co_teacher_ids') || lower.includes('teacher_id'));
+        if (!isMissingColumn) {
+          throw new Error(lastErrMsg);
         }
       }
-      if (!res.ok) {
-        const detail = await res.text();
-        throw new Error(`Lỗi lưu lớp học (${res.status}): ${detail.slice(0, 150)}`);
+      if (!savedOk) {
+        throw new Error(lastErrMsg || 'Lỗi lưu lớp học lên Supabase');
       }
     } catch (e) {
       console.error('[apiService] saveClassroom error:', e);

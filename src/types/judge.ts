@@ -44,6 +44,7 @@ export interface Classroom {
   className: string;
   description: string;
   teacherId: string;
+  coTeacherIds?: string[]; // Danh sách email giáo viên đồng giảng dạy lớp này (chỉ FAMINH Admin chỉnh sửa)
   joinCode: string; // Mã tham gia lớp (6 ký tự viết hoa)
   createdAt: string;
 }
@@ -221,6 +222,59 @@ export function isResourceOwnedByTeacher(
   if (normTeacherEmail && normResource === normTeacherEmail) return true;
   if (normTeacherId && normResource === normalizeOwnerEmail(normTeacherId)) return true;
   return false;
+}
+
+/**
+ * Chuẩn hóa danh sách email giáo viên đồng giảng dạy (loại trùng, loại email không hợp lệ và loại giáo viên chủ lớp).
+ */
+export function normalizeCoTeacherIds(
+  list?: string[] | null,
+  ownerEmail?: string | null
+): string[] {
+  if (!Array.isArray(list) || list.length === 0) return [];
+  const cleanOwner = ownerEmail ? normalizeOwnerEmail(ownerEmail) : '';
+  const seen = new Set<string>();
+  const out: string[] = [];
+
+  for (const raw of list) {
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes('@')) continue;
+    const norm = normalizeOwnerEmail(trimmed);
+    if (!norm || !norm.includes('@')) continue;
+    if (cleanOwner && norm === cleanOwner) continue;
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      out.push(norm);
+    }
+  }
+  return out;
+}
+
+/**
+ * Kiểm tra xem người dùng có phải là Giáo viên chủ lớp (sở hữu chính) của lớp học hay không.
+ */
+export function isClassOwner(
+  classroom: Pick<Classroom, 'teacherId'> | null | undefined,
+  teacherEmail?: string | null,
+  teacherId?: string | null
+): boolean {
+  if (!classroom) return false;
+  return isResourceOwnedByTeacher(classroom.teacherId, teacherEmail, teacherId);
+}
+
+/**
+ * Kiểm tra xem giáo viên có được phân công giảng dạy lớp học (là chủ lớp hoặc đồng giảng dạy) hay không.
+ */
+export function isTeacherAssignedToClass(
+  classroom: Pick<Classroom, 'teacherId' | 'coTeacherIds'> | null | undefined,
+  teacherEmail?: string | null,
+  teacherId?: string | null
+): boolean {
+  if (!classroom) return false;
+  if (isClassOwner(classroom, teacherEmail, teacherId)) return true;
+  const coList = classroom.coTeacherIds || [];
+  return coList.some((co) => isResourceOwnedByTeacher(co, teacherEmail, teacherId));
 }
 
 /**

@@ -1,10 +1,11 @@
 import type { Topic, Problem, Submission, UserStats, StudentUser, Classroom, ClassStudent, UserRole, AccountRole, HomeBanner, ExamCountdown } from '../types/judge.ts';
-import { isProblemInClass, normalizeOwnerEmail } from '../types/judge.ts';
+import { isProblemInClass, normalizeOwnerEmail, normalizeCoTeacherIds } from '../types/judge.ts';
 import { idbService } from './db.ts';
 import { isClassMembershipExpired } from '../utils/serverTime.ts';
 
 export interface ResourceOwnersMap {
   classes: Record<string, string>;
+  classCoTeachers?: Record<string, string[]>;
   topics: Record<string, string>;
   problems: Record<string, string>;
 }
@@ -382,12 +383,13 @@ export const storageService = {
         const parsed = JSON.parse(raw);
         return {
           classes: parsed?.classes || {},
+          classCoTeachers: parsed?.classCoTeachers || {},
           topics: parsed?.topics || {},
           problems: parsed?.problems || {},
         };
       }
     } catch {}
-    return { classes: {}, topics: {}, problems: {} };
+    return { classes: {}, classCoTeachers: {}, topics: {}, problems: {} };
   },
 
   saveResourceOwners(owners: ResourceOwnersMap): void {
@@ -459,10 +461,17 @@ export const storageService = {
             c.joinCode !== 'OXYZ' &&
             c.className !== 'Lớp Học FAMINH'
         )
-        .map((c) => ({
-          ...c,
-          teacherId: normalizeOwnerEmail(owners.classes[c.id] || c.teacherId),
-        }));
+        .map((c) => {
+          const resolvedTeacherId = normalizeOwnerEmail(owners.classes[c.id] || c.teacherId);
+          return {
+            ...c,
+            teacherId: resolvedTeacherId,
+            coTeacherIds: normalizeCoTeacherIds(
+              c.coTeacherIds || owners.classCoTeachers?.[c.id],
+              resolvedTeacherId
+            ),
+          };
+        });
       if (filtered.length !== list.length) {
         this.saveClasses(filtered);
       }
