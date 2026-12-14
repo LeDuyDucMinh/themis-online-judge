@@ -7,7 +7,6 @@ import {
   Copy,
   Check,
   ChevronDown,
-  Trash2,
 } from 'lucide-react';
 import { ThemisGradingTable } from './ThemisGradingTable';
 import { apiService } from '../../services/apiService';
@@ -28,12 +27,9 @@ export const SubmissionHistory: React.FC = () => {
     activeClassId,
     refreshAllData,
     serverNowMs,
-    showToast,
-    openConfirmModal,
   } = useJudge();
   const [selectedSub, setSelectedSub] = useState<Submission | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [isCleaningOld, setIsCleaningOld] = useState(false);
 
   const handleCopySourceCode = (codeStr: string) => {
     if (!codeStr) return;
@@ -849,43 +845,7 @@ export const SubmissionHistory: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 self-start sm:self-auto">
-          <button
-            type="button"
-            disabled={isCleaningOld}
-            onClick={() => {
-              openConfirmModal({
-                title: `Dọn lịch sử & code quá ${SUBMISSION_RETENTION_DAYS} ngày`,
-                message: `Xóa toàn bộ lịch sử phụ và mã nguồn của các bài luyện tập quá ${SUBMISSION_RETENTION_DAYS} ngày? Hệ thống vẫn giữ nguyên 1 dòng điểm cao nhất / Full AC cho mỗi bài (không ảnh hưởng Bảng xếp hạng và bài Thi thử).`,
-                confirmLabel: 'Dọn dữ liệu ngay',
-                onConfirm: async () => {
-                  try {
-                    setIsCleaningOld(true);
-                    const res = await apiService.cleanupOldSubmissions(SUBMISSION_RETENTION_DAYS);
-                    await refreshAllData();
-                    showToast(
-                      'Đã dọn dữ liệu bài cũ',
-                      `Đã xóa ${res.deletedCount} lượt nộp phụ và dọn mã nguồn của ${res.compactedCount} bài quá ${res.retentionDays} ngày (điểm số vẫn được giữ nguyên).`,
-                      'success'
-                    );
-                  } catch (err: unknown) {
-                    showToast(
-                      'Không thể dọn dữ liệu',
-                      (err as Error)?.message || 'Lỗi kết nối máy chủ',
-                      'error'
-                    );
-                  } finally {
-                    setIsCleaningOld(false);
-                  }
-                },
-              });
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D4D4D8] bg-white hover:bg-[#F4F4F5] text-xs font-semibold text-[#18181B] disabled:opacity-50 cursor-pointer"
-            title={`Xóa lịch sử phụ và mã nguồn bài làm quá ${SUBMISSION_RETENTION_DAYS} ngày, chỉ giữ lại điểm`}
-          >
-            <Trash2 className="w-3.5 h-3.5 text-[#D32F2F]" />
-            {isCleaningOld ? 'Đang dọn...' : `Dọn >${SUBMISSION_RETENTION_DAYS} ngày`}
-          </button>
+        <div className="flex items-center gap-6 self-start sm:self-auto">
           {/* Tabs */}
           <div className="flex items-center gap-5 text-sm">
             <button
