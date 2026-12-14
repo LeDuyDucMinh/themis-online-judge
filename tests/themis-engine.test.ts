@@ -36,6 +36,10 @@ import {
   type MockExamRosterEntry,
   type MockExamAttempt,
 } from '../src/types/mockExam.ts';
+import {
+  SUBMISSION_RETENTION_DAYS,
+  isSubmissionOlderThanDays,
+} from '../src/utils/serverTime.ts';
 
 // Setup mock localStorage and sessionStorage for Node.js environment
 const createMockStorage = () => {
@@ -1165,6 +1169,21 @@ OUTPUT:
         { sbd: 'SBD05', total: 0, rank: null },
       ]
     );
+  });
+
+  await runTest('Retention 15 ngay: isSubmissionOlderThanDays phan biet dung moc 15 ngay', () => {
+    const baseMs = Date.parse('2026-12-20T00:00:00.000Z');
+    const dayMs = 24 * 60 * 60 * 1000;
+    const withinLimit = new Date(baseMs - (14 * dayMs + 23 * 60 * 60 * 1000)).toISOString();
+    const exactLimit = new Date(baseMs - 15 * dayMs).toISOString();
+    const expired = new Date(baseMs - (15 * dayMs + 1000)).toISOString();
+
+    assert.equal(SUBMISSION_RETENTION_DAYS, 15);
+    assert.equal(isSubmissionOlderThanDays(withinLimit, 15, baseMs), false);
+    assert.equal(isSubmissionOlderThanDays(exactLimit, 15, baseMs), false);
+    assert.equal(isSubmissionOlderThanDays(expired, 15, baseMs), true);
+    assert.equal(isSubmissionOlderThanDays('', 15, baseMs), false);
+    assert.equal(isSubmissionOlderThanDays('invalid-date', 15, baseMs), false);
   });
 
   console.log('\n====================================================');

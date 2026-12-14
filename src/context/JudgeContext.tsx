@@ -352,6 +352,12 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     refreshProblemTestCounts(false).catch(() => {});
   }, [effectiveIsAdminAuthenticated, isInAdminPortal]);
 
+  // Chạy nền tối đa 1 lần / 24h để dọn lịch sử & mã nguồn bài làm quá 15 ngày (dự phòng cho pg_cron)
+  useEffect(() => {
+    if (!effectiveIsAdminAuthenticated) return;
+    void apiService.maybeAutoCleanupOldSubmissions(15);
+  }, [effectiveIsAdminAuthenticated]);
+
   const saveHomeBanners = async (nextList: HomeBanner[]): Promise<HomeBanner[]> => {
     if (!effectiveIsSuperAdmin) {
       showToast('Chỉ dành cho FAMINH Admin', 'Tài khoản giáo viên không có quyền chỉnh sửa Banner trang chủ học sinh.', 'error');

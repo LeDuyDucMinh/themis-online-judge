@@ -2799,6 +2799,86 @@ export const apiService = {
     }
   },
 
+  /**
+   * Dọn các bài nộp đã quá `retentionDays` (mặc định 15 ngày):
+   * - Xóa sạch lịch sử phụ thừa, chỉ giữ 1 bản điểm cao nhất / Full AC sớm nhất cho mỗi (học sinh, bài tập).
+   * - Xóa trắng source_code, test_results, compilation_message trên bản giữ lại (chỉ giữ điểm).
+   * - Không ảnh hưởng bài Thi thử (mocksub_%).
+   */
+  async cleanupOldSubmissions(retentionDays: number = 15): Promise<{
+    ok: boolean;
+    retentionDays: number;
+    deletedCount: number;
+    compactedCount: number;
+    ranAt: string;
+  }> {
+    if (!isSupabaseConfigured()) {
+      throw new Error('Hệ thống chưa kết nối Supabase Cloud.');
+    }
+    const base = ENV.SUPABASE_URL.replace(/\/+$/, '');
+    const res = await fetch(`${base}/rest/v1/rpc/cleanup_old_submissions`, {
+      method: 'POST',
+      headers: {
+        ...this.getAntiCacheHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ p_retention_days: retentionDays }),
+      cache: 'no-store',
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      const lower = errText.toLowerCase();
+      if (
+        res.status === 404 ||
+        lower.includes('could not find the function') ||
+        lower.includes('42883')
+      ) {
+        throw new Error(
+          'Chưa cài đặt hàm dọn dữ liệu trên Supabase. Vui lòng chạy file "supabase-cleanup-old-submissions.sql" trong Supabase SQL Editor (1 lần duy nhất).'
+        );
+      }
+      throw new Error(errText || `Lỗi máy chủ (${res.status})`);
+    }
+
+    const data = await res.json();
+    const deletedCount = Number(data?.deleted_count) || 0;
+    const compactedCount = Number(data?.compacted_count) || 0;
+
+    if (deletedCount > 0 || compactedCount > 0) {
+      submissionsCache = null;
+      submissionsFullFetchAt = 0;
+    }
+
+    return {
+      ok: Boolean(data?.ok ?? true),
+      retentionDays: Number(data?.retention_days) || retentionDays,
+      deletedCount,
+      compactedCount,
+      ranAt: String(data?.ran_at || new Date().toISOString()),
+    };
+  },
+
+  /**
+   * Tự động gọi dọn bài cũ chạy nền tối đa 1 lần mỗi 24h khi Giáo viên / Admin mở web
+   * (dự phòng an toàn nếu Supabase chưa bật pg_cron).
+   */
+  async maybeAutoCleanupOldSubmissions(retentionDays: number = 15): Promise<void> {
+    if (typeof localStorage === 'undefined' || !isSupabaseConfigured()) return;
+    if (!storageService.isAdminSessionActive()) return;
+    const KEY = 'faminh_last_sub_cleanup_v1';
+    const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+    try {
+      const last = Number(localStorage.getItem(KEY) || '0');
+      const now = Date.now();
+      if (Number.isFinite(last) && now - last < COOLDOWN_MS) return;
+      localStorage.setItem(KEY, String(now));
+      await this.cleanupOldSubmissions(retentionDays);
+    } catch {
+      // Nuốt lỗi âm thầm nếu chưa chạy migration SQL
+    }
+  },
+
   async fetchSubmissionById(id: string): Promise<Submission | null> {
     if (!id) return null;
     if (isSupabaseConfigured()) {

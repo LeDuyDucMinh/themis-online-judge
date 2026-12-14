@@ -220,3 +220,19 @@ export function formatExpiryDateVN(expiresAt?: string | null): string {
 }
 
 export const EXPIRY_WARNING_DAYS = 14;
+export const SUBMISSION_RETENTION_DAYS = 15;
+
+/**
+ * Kiểm tra bài nộp đã quá `days` ngày kể từ thời điểm nộp hay chưa.
+ */
+export function isSubmissionOlderThanDays(
+  submittedAt?: string | null,
+  days: number = SUBMISSION_RETENTION_DAYS,
+  nowMs: number = getServerNowMs()
+): boolean {
+  if (!submittedAt) return false;
+  const submittedMs = Date.parse(String(submittedAt).trim());
+  if (!Number.isFinite(submittedMs)) return false;
+  const safeDays = Math.max(1, Number(days) || SUBMISSION_RETENTION_DAYS);
+  return nowMs - submittedMs > safeDays * DAY_MS;
+}

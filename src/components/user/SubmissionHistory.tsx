@@ -7,10 +7,12 @@ import {
   Copy,
   Check,
   ChevronDown,
+  Trash2,
 } from 'lucide-react';
 import { ThemisGradingTable } from './ThemisGradingTable';
 import { apiService } from '../../services/apiService';
 import { storageService } from '../../services/storageService';
+import { SUBMISSION_RETENTION_DAYS, isSubmissionOlderThanDays } from '../../utils/serverTime';
 
 export const SubmissionHistory: React.FC = () => {
   const {
@@ -25,9 +27,13 @@ export const SubmissionHistory: React.FC = () => {
     getStudentsInClass,
     activeClassId,
     refreshAllData,
+    serverNowMs,
+    showToast,
+    openConfirmModal,
   } = useJudge();
   const [selectedSub, setSelectedSub] = useState<Submission | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [isCleaningOld, setIsCleaningOld] = useState(false);
 
   const handleCopySourceCode = (codeStr: string) => {
     if (!codeStr) return;
@@ -142,6 +148,9 @@ export const SubmissionHistory: React.FC = () => {
       const customName = storageService.getStudentCustomName(currentStudent.id, currentStudent.email)?.trim().toLowerCase();
 
       list = list.filter((sub) => {
+        if (isSubmissionOlderThanDays(sub.submittedAt, SUBMISSION_RETENTION_DAYS, serverNowMs)) {
+          return false;
+        }
         const subUser = (sub.userId || '').trim().toLowerCase();
         const subName = (sub.userName || '').trim().toLowerCase();
 
@@ -199,7 +208,7 @@ export const SubmissionHistory: React.FC = () => {
     return [...list].sort(
       (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
     );
-  }, [submissions, isAdminAuthenticated, currentStudent, selectedClassId, activeClassId, problems, topics, getStudentsInClass]);
+  }, [submissions, isAdminAuthenticated, currentStudent, selectedClassId, activeClassId, problems, topics, getStudentsInClass, serverNowMs]);
 
   const [displayLimit, setDisplayLimit] = useState<number>(15);
 
@@ -556,6 +565,12 @@ export const SubmissionHistory: React.FC = () => {
 
   const renderDetailModal = () => {
     if (!selectedSub) return null;
+    const isArchivedOldSub =
+      !isLoadingDetail &&
+      isSubmissionOlderThanDays(selectedSub.submittedAt, SUBMISSION_RETENTION_DAYS, serverNowMs) &&
+      !selectedSub.sourceCode &&
+      (!selectedSub.testResults || selectedSub.testResults.length === 0);
+
     return (
       <div
         onClick={() => setSelectedSub(null)}
@@ -596,49 +611,69 @@ export const SubmissionHistory: React.FC = () => {
 
           {/* Body Modal */}
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            <div className="w-full">
-              <ThemisGradingTable
-                submission={selectedSub}
-                isGrading={false}
-              />
-            </div>
-
-            {/* Source code */}
-            <div className="w-full border-t border-[#D4D4D8] pt-5">
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#18181B] flex items-center gap-2">
-                  <Code2 className="w-4 h-4 text-[#D32F2F]" /> Mã nguồn đã nộp ({formatLanguageShort(selectedSub.language)}):
-                </h4>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleCopySourceCode(
-                      typeof selectedSub.sourceCode === 'object'
-                        ? JSON.stringify(selectedSub.sourceCode, null, 2)
-                        : String(selectedSub.sourceCode || '')
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border border-[#D4D4D8] bg-white hover:bg-[#F4F4F5] text-[#18181B] transition-colors cursor-pointer"
-                >
-                  {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedCode ? 'Đã chép' : 'Sao chép code'}</span>
-                </button>
+            {isArchivedOldSub ? (
+              <div className="p-4 rounded-xl border border-[#D4D4D8] bg-white text-sm text-[#3F3F46] space-y-1.5">
+                <div className="font-bold text-[#18181B]">
+                  Bài làm quá {SUBMISSION_RETENTION_DAYS} ngày — Đã dọn mã nguồn để tiết kiệm dung lượng
+                </div>
+                <p>
+                  Mã nguồn và chi tiết từng test đã được tự động xóa khỏi cơ sở dữ liệu. Điểm số (
+                  <b className="text-[#18181B]">
+                    {selectedSub.totalPointsEarned} / {selectedSub.maxTotalPoints} điểm
+                  </b>
+                  {selectedSub.totalTests > 0
+                    ? `, đạt ${selectedSub.passedCount}/${selectedSub.totalTests} test`
+                    : ''}
+                  ) và kết quả xếp hạng vẫn được bảo toàn nguyên vẹn.
+                </p>
               </div>
-              <pre
-                className="p-4 bg-[#18181B] rounded-xl text-emerald-400 font-mono text-xs sm:text-sm overflow-x-auto max-h-80 border border-[#3E3A33] leading-relaxed select-text"
-                style={{
-                  fontFamily: "'JetBrains Mono', 'Consolas', 'Courier New', monospace",
-                  whiteSpace: 'pre',
-                  tabSize: 4,
-                }}
-              >
-                {isLoadingDetail && !selectedSub.sourceCode
-                  ? '// Đang tải mã nguồn từ máy chủ...'
-                  : typeof selectedSub.sourceCode === 'object'
-                  ? JSON.stringify(selectedSub.sourceCode, null, 2)
-                  : String(selectedSub.sourceCode || '// Không có mã nguồn được lưu')}
-              </pre>
-            </div>
+            ) : (
+              <>
+                <div className="w-full">
+                  <ThemisGradingTable
+                    submission={selectedSub}
+                    isGrading={false}
+                  />
+                </div>
+
+                {/* Source code */}
+                <div className="w-full border-t border-[#D4D4D8] pt-5">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#18181B] flex items-center gap-2">
+                      <Code2 className="w-4 h-4 text-[#D32F2F]" /> Mã nguồn đã nộp ({formatLanguageShort(selectedSub.language)}):
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopySourceCode(
+                          typeof selectedSub.sourceCode === 'object'
+                            ? JSON.stringify(selectedSub.sourceCode, null, 2)
+                            : String(selectedSub.sourceCode || '')
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border border-[#D4D4D8] bg-white hover:bg-[#F4F4F5] text-[#18181B] transition-colors cursor-pointer"
+                    >
+                      {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedCode ? 'Đã chép' : 'Sao chép code'}</span>
+                    </button>
+                  </div>
+                  <pre
+                    className="p-4 bg-[#18181B] rounded-xl text-emerald-400 font-mono text-xs sm:text-sm overflow-x-auto max-h-80 border border-[#3E3A33] leading-relaxed select-text"
+                    style={{
+                      fontFamily: "'JetBrains Mono', 'Consolas', 'Courier New', monospace",
+                      whiteSpace: 'pre',
+                      tabSize: 4,
+                    }}
+                  >
+                    {isLoadingDetail && !selectedSub.sourceCode
+                      ? '// Đang tải mã nguồn từ máy chủ...'
+                      : typeof selectedSub.sourceCode === 'object'
+                      ? JSON.stringify(selectedSub.sourceCode, null, 2)
+                      : String(selectedSub.sourceCode || '// Không có mã nguồn được lưu')}
+                  </pre>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -659,7 +694,7 @@ export const SubmissionHistory: React.FC = () => {
               Lịch sử nộp bài
             </h1>
             <p className="text-sm text-[#52525B] mt-1">
-              Kết quả chấm của các lượt nộp gần đây nhất.
+              Kết quả các lượt nộp trong {SUBMISSION_RETENTION_DAYS} ngày gần nhất (bài cũ hơn được tự động dọn mã nguồn, chỉ giữ lại điểm).
             </p>
           </div>
 
@@ -814,7 +849,43 @@ export const SubmissionHistory: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-6 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-4 self-start sm:self-auto">
+          <button
+            type="button"
+            disabled={isCleaningOld}
+            onClick={() => {
+              openConfirmModal({
+                title: `Dọn lịch sử & code quá ${SUBMISSION_RETENTION_DAYS} ngày`,
+                message: `Xóa toàn bộ lịch sử phụ và mã nguồn của các bài luyện tập quá ${SUBMISSION_RETENTION_DAYS} ngày? Hệ thống vẫn giữ nguyên 1 dòng điểm cao nhất / Full AC cho mỗi bài (không ảnh hưởng Bảng xếp hạng và bài Thi thử).`,
+                confirmLabel: 'Dọn dữ liệu ngay',
+                onConfirm: async () => {
+                  try {
+                    setIsCleaningOld(true);
+                    const res = await apiService.cleanupOldSubmissions(SUBMISSION_RETENTION_DAYS);
+                    await refreshAllData();
+                    showToast(
+                      'Đã dọn dữ liệu bài cũ',
+                      `Đã xóa ${res.deletedCount} lượt nộp phụ và dọn mã nguồn của ${res.compactedCount} bài quá ${res.retentionDays} ngày (điểm số vẫn được giữ nguyên).`,
+                      'success'
+                    );
+                  } catch (err: unknown) {
+                    showToast(
+                      'Không thể dọn dữ liệu',
+                      (err as Error)?.message || 'Lỗi kết nối máy chủ',
+                      'error'
+                    );
+                  } finally {
+                    setIsCleaningOld(false);
+                  }
+                },
+              });
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D4D4D8] bg-white hover:bg-[#F4F4F5] text-xs font-semibold text-[#18181B] disabled:opacity-50 cursor-pointer"
+            title={`Xóa lịch sử phụ và mã nguồn bài làm quá ${SUBMISSION_RETENTION_DAYS} ngày, chỉ giữ lại điểm`}
+          >
+            <Trash2 className="w-3.5 h-3.5 text-[#D32F2F]" />
+            {isCleaningOld ? 'Đang dọn...' : `Dọn >${SUBMISSION_RETENTION_DAYS} ngày`}
+          </button>
           {/* Tabs */}
           <div className="flex items-center gap-5 text-sm">
             <button
