@@ -27,6 +27,15 @@ import {
   type Topic,
   type Classroom,
 } from '../src/types/judge.ts';
+import {
+  parseRosterText,
+  matchSubmissionFolderFiles,
+  getMockExamWindowState,
+  computeMockExamRankings,
+  type MockExamProblemConfig,
+  type MockExamRosterEntry,
+  type MockExamAttempt,
+} from '../src/types/mockExam.ts';
 
 // Setup mock localStorage and sessionStorage for Node.js environment
 const createMockStorage = () => {
@@ -913,6 +922,249 @@ OUTPUT:
     assert.equal(isTeacherAssignedToClass(sharedClass, 'CO1@gmail.com'), true, 'GV dong giang day phai xem/quan ly duoc lop');
     assert.equal(isTeacherAssignedToClass(sharedClass, 'co2@gmail.com'), true, 'GV dong giang day thu 2 phai xem/quan ly duoc lop');
     assert.equal(isTeacherAssignedToClass(sharedClass, 'stranger@gmail.com'), false, 'GV khac khong duoc gán khong duoc thay lop');
+  });
+
+  // ==========================================
+  // NHOM 8: CHE DO THI THU (MOCK EXAM)
+  // ==========================================
+  console.log('\nNhom 8: Che do Thi thu (Roster, Folder SBD0x, Dong ho, Xep hang)');
+
+  await runTest('Mock Exam: parseRosterText ho tro nhieu dinh dang, bo header va loai trung SBD', () => {
+    const raw = [
+      'SBD\tHọ và Tên',
+      'sbd01\tNguyễn Văn An',
+      'SBD02, Trần Thị Bình',
+      'SBD03 - Lê Hoàng Cường',
+      'sbd01 | Tên Bị Trùng',
+      'SBD04;Phạm Minh Dũng',
+    ].join('\n');
+
+    const parsed = parseRosterText(raw);
+    assert.deepEqual(parsed, [
+      { sbd: 'SBD01', fullName: 'Nguyễn Văn An' },
+      { sbd: 'SBD02', fullName: 'Trần Thị Bình' },
+      { sbd: 'SBD03', fullName: 'Lê Hoàng Cường' },
+      { sbd: 'SBD04', fullName: 'Phạm Minh Dũng' },
+    ]);
+  });
+
+  await runTest('Mock Exam: matchSubmissionFolderFiles khop thu muc SBD0x va file BAI1.cpp, bai2.CPP, bo file rac', () => {
+    const roster: MockExamRosterEntry[] = [
+      { sbd: 'SBD01', fullName: 'Nguyễn Văn An' },
+      { sbd: 'SBD02', fullName: 'Trần Thị Bình' },
+    ];
+    const problemsCfg: MockExamProblemConfig[] = [
+      { problemId: '__mockprob_e1_1', code: 'BAI1', maxPoints: 10, timeLimit: 1, memoryLimit: 1024, testCount: 10, order: 1 },
+      { problemId: '__mockprob_e1_2', code: 'BAI2', maxPoints: 10, timeLimit: 1, memoryLimit: 1024, testCount: 10, order: 2 },
+      { problemId: '__mockprob_e1_3', code: 'BAI3', maxPoints: 10, timeLimit: 1, memoryLimit: 1024, testCount: 10, order: 3 },
+    ];
+
+    const okFolder = matchSubmissionFolderFiles(
+      'sbd01',
+      [
+        { relativePath: 'sbd01/BAI1.cpp', name: 'BAI1.cpp', size: 120, content: 'int main(){return 0;}' },
+        { relativePath: 'sbd01/bai2.CPP', name: 'bai2.CPP', size: 150, content: 'int main(){return 0;}' },
+        { relativePath: 'sbd01/BAI3/BAI3.py', name: 'BAI3.py', size: 80, content: 'print(1)' },
+        { relativePath: 'sbd01/BAI1.exe', name: 'BAI1.exe', size: 50000, content: 'binary' },
+        { relativePath: 'sbd01/.DS_Store', name: '.DS_Store', size: 100, content: 'junk' },
+      ],
+      problemsCfg,
+      roster
+    );
+
+    assert.equal(okFolder.matchedStudent?.sbd, 'SBD01');
+    assert.equal(okFolder.matchedStudent?.fullName, 'Nguyễn Văn An');
+    assert.equal(okFolder.matchedFiles.length, 3);
+    assert.deepEqual(okFolder.matchedFiles.map((f) => `${f.problemCode}:${f.language}`), [
+      'BAI1:cpp',
+      'BAI2:cpp',
+      'BAI3:python',
+    ]);
+    assert.equal(okFolder.missingProblemCodes.length, 0);
+    assert.equal(okFolder.errorMessage, undefined);
+
+    const badFolder = matchSubmissionFolderFiles(
+      'SBD99',
+      [{ relativePath: 'SBD99/BAI1.cpp', name: 'BAI1.cpp', size: 100, content: 'int main(){}' }],
+      problemsCfg,
+      roster
+    );
+    assert.equal(badFolder.matchedStudent, null);
+    assert.ok(badFolder.errorMessage);
+  });
+
+  await runTest('Mock Exam: getMockExamWindowState cho che do sync va individual', () => {
+    const openIso = '2026-12-20T01:00:00.000Z'; // 08:00 VN
+    const openMs = Date.parse(openIso);
+
+    const upcoming = getMockExamWindowState(
+      { openAt: openIso, durationMinutes: 120, timingMode: 'sync' },
+      null,
+      openMs - 5 * 60 * 1000
+    );
+    assert.equal(upcoming.phase, 'UPCOMING');
+    assert.equal(upcoming.untilOpenMs, 5 * 60 * 1000);
+
+    const openSync = getMockExamWindowState(
+      { openAt: openIso, durationMinutes: 120, timingMode: 'sync' },
+      null,
+      openMs + 10 * 60 * 1000
+    );
+    assert.equal(openSync.phase, 'OPEN');
+    assert.equal(openSync.remainingMs, 110 * 60 * 1000);
+
+    const endedSync = getMockExamWindowState(
+      { openAt: openIso, durationMinutes: 120, timingMode: 'sync' },
+      null,
+      openMs + 125 * 60 * 1000
+    );
+    assert.equal(endedSync.phase, 'ENDED');
+
+    const inProgressInd = getMockExamWindowState(
+      { openAt: openIso, durationMinutes: 60, timingMode: 'individual' },
+      {
+        startedAt: new Date(openMs + 30 * 60 * 1000).toISOString(),
+        deadlineAt: new Date(openMs + 90 * 60 * 1000).toISOString(),
+        status: 'IN_PROGRESS',
+      },
+      openMs + 50 * 60 * 1000
+    );
+    assert.equal(inProgressInd.phase, 'IN_PROGRESS');
+    assert.equal(inProgressInd.remainingMs, 40 * 60 * 1000);
+
+    const submitted = getMockExamWindowState(
+      { openAt: openIso, durationMinutes: 120, timingMode: 'sync' },
+      {
+        startedAt: openIso,
+        deadlineAt: new Date(openMs + 120 * 60 * 1000).toISOString(),
+        status: 'SUBMITTED',
+      },
+      openMs + 15 * 60 * 1000
+    );
+    assert.equal(submitted.phase, 'SUBMITTED');
+  });
+
+  await runTest('Mock Exam: computeMockExamRankings tinh diem tung bai, tong diem va dong hang 1, 2, 2, 4', () => {
+    const roster: MockExamRosterEntry[] = [
+      { sbd: 'SBD01', fullName: 'Nguyễn Văn A' },
+      { sbd: 'SBD02', fullName: 'Trần Thị B' },
+      { sbd: 'SBD03', fullName: 'Lê Văn C' },
+      { sbd: 'SBD04', fullName: 'Phạm Thị D' },
+      { sbd: 'SBD05', fullName: 'Hoàng Văn E' },
+    ];
+    const problemsCfg: MockExamProblemConfig[] = [
+      { problemId: '__mockprob_e1_1', code: 'BAI1', maxPoints: 10, timeLimit: 1, memoryLimit: 1024, testCount: 10, order: 1 },
+      { problemId: '__mockprob_e1_2', code: 'BAI2', maxPoints: 10, timeLimit: 1, memoryLimit: 1024, testCount: 10, order: 2 },
+    ];
+    const attempts: MockExamAttempt[] = [
+      {
+        id: 'att1',
+        examId: 'e1',
+        userId: 'u1',
+        sbd: 'SBD01',
+        studentName: 'Nguyễn Văn A',
+        startedAt: '2026-12-20T01:00:00Z',
+        deadlineAt: '2026-12-20T03:00:00Z',
+        submittedAt: '2026-12-20T02:10:00Z',
+        autoSubmitted: false,
+        status: 'SUBMITTED',
+        filesMeta: [
+          { problemCode: 'BAI1', fileName: 'BAI1.cpp', language: 'cpp', submissionId: 'mocksub_e1_SBD01_BAI1' },
+          { problemCode: 'BAI2', fileName: 'BAI2.cpp', language: 'cpp', submissionId: 'mocksub_e1_SBD01_BAI2' },
+        ],
+      },
+      {
+        id: 'att2',
+        examId: 'e1',
+        userId: 'u2',
+        sbd: 'SBD02',
+        studentName: 'Trần Thị B',
+        startedAt: '2026-12-20T01:00:00Z',
+        deadlineAt: '2026-12-20T03:00:00Z',
+        submittedAt: '2026-12-20T02:20:00Z',
+        autoSubmitted: false,
+        status: 'SUBMITTED',
+        filesMeta: [
+          { problemCode: 'BAI1', fileName: 'BAI1.cpp', language: 'cpp', submissionId: 'mocksub_e1_SBD02_BAI1' },
+          { problemCode: 'BAI2', fileName: 'BAI2.cpp', language: 'cpp', submissionId: 'mocksub_e1_SBD02_BAI2' },
+        ],
+      },
+      {
+        id: 'att3',
+        examId: 'e1',
+        userId: 'u3',
+        sbd: 'SBD03',
+        studentName: 'Lê Văn C',
+        startedAt: '2026-12-20T01:00:00Z',
+        deadlineAt: '2026-12-20T03:00:00Z',
+        submittedAt: '2026-12-20T02:05:00Z',
+        autoSubmitted: false,
+        status: 'SUBMITTED',
+        filesMeta: [
+          { problemCode: 'BAI1', fileName: 'BAI1.cpp', language: 'cpp', submissionId: 'mocksub_e1_SBD03_BAI1' },
+          { problemCode: 'BAI2', fileName: 'BAI2.cpp', language: 'cpp', submissionId: 'mocksub_e1_SBD03_BAI2' },
+        ],
+      },
+      {
+        id: 'att4',
+        examId: 'e1',
+        userId: 'u4',
+        sbd: 'SBD04',
+        studentName: 'Phạm Thị D',
+        startedAt: '2026-12-20T01:00:00Z',
+        deadlineAt: '2026-12-20T03:00:00Z',
+        submittedAt: '2026-12-20T02:30:00Z',
+        autoSubmitted: true,
+        status: 'SUBMITTED',
+        filesMeta: [
+          { problemCode: 'BAI1', fileName: 'BAI1.cpp', language: 'cpp', submissionId: 'mocksub_e1_SBD04_BAI1' },
+        ],
+      },
+    ];
+
+    const makeSub = (id: string, pid: string, code: string, uid: string, pts: number): Submission => ({
+      id,
+      problemId: pid,
+      problemCode: code,
+      problemTitle: code,
+      userId: uid,
+      userName: uid,
+      language: 'cpp',
+      sourceCode: '',
+      submittedAt: '2026-12-20T02:00:00Z',
+      status: 'COMPLETED',
+      totalPointsEarned: pts,
+      maxTotalPoints: 10,
+      passedCount: pts,
+      totalTests: 10,
+      overallVerdict: pts === 10 ? 'AC' : 'WA',
+      executionTime: 0.05,
+      memory: 2,
+      testResults: [],
+    });
+
+    const subs: Submission[] = [
+      makeSub('mocksub_e1_SBD01_BAI1', '__mockprob_e1_1', 'BAI1', 'u1', 10),
+      makeSub('mocksub_e1_SBD01_BAI2', '__mockprob_e1_2', 'BAI2', 'u1', 10), // 20đ -> #1
+      makeSub('mocksub_e1_SBD02_BAI1', '__mockprob_e1_1', 'BAI1', 'u2', 8),
+      makeSub('mocksub_e1_SBD02_BAI2', '__mockprob_e1_2', 'BAI2', 'u2', 7),  // 15đ -> #2
+      makeSub('mocksub_e1_SBD03_BAI1', '__mockprob_e1_1', 'BAI1', 'u3', 10),
+      makeSub('mocksub_e1_SBD03_BAI2', '__mockprob_e1_2', 'BAI2', 'u3', 5),  // 15đ -> #2
+      makeSub('mocksub_e1_SBD04_BAI1', '__mockprob_e1_1', 'BAI1', 'u4', 6),  // 6đ  -> #4
+    ];
+
+    const ranked = computeMockExamRankings(roster, attempts, subs, problemsCfg);
+    assert.equal(ranked.length, 5);
+    assert.deepEqual(
+      ranked.map((r) => ({ sbd: r.sbd, total: r.totalPoints, rank: r.rank })),
+      [
+        { sbd: 'SBD01', total: 20, rank: 1 },
+        { sbd: 'SBD03', total: 15, rank: 2 },
+        { sbd: 'SBD02', total: 15, rank: 2 },
+        { sbd: 'SBD04', total: 6, rank: 4 },
+        { sbd: 'SBD05', total: 0, rank: null },
+      ]
+    );
   });
 
   console.log('\n====================================================');

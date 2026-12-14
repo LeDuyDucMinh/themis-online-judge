@@ -19,6 +19,13 @@ import {
 interface TestCaseManagerModalProps {
   problem: Problem;
   onClose: () => void;
+  onCustomSave?: (payload: {
+    timeLimit: number;
+    memoryLimit: number;
+    totalPoints: number;
+    testCases: TestCase[];
+    savePointerTestCases: boolean;
+  }) => Promise<void>;
 }
 
 const formatPreview = (content: unknown): string => {
@@ -60,6 +67,7 @@ const distributePointsEvenly = (tests: TestCase[], target: number): TestCase[] =
 export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
   problem,
   onClose,
+  onCustomSave,
 }) => {
   const { updateProblem, showToast } = useJudge();
 
@@ -391,12 +399,22 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
           });
 
           setUploadStage({ label: 'Đang lưu cấu hình bài tập...', percent: 98 });
-          await updateProblem(problem.id, {
-            timeLimit: Number(timeLimit) || 1.0,
-            memoryLimit: Number(memoryLimit) || 1024,
-            totalPoints: targetPoints,
-            testCases: pointerTests,
-          });
+          if (onCustomSave) {
+            await onCustomSave({
+              timeLimit: Number(timeLimit) || 1.0,
+              memoryLimit: Number(memoryLimit) || 1024,
+              totalPoints: targetPoints,
+              testCases: pointerTests,
+              savePointerTestCases: true,
+            });
+          } else {
+            await updateProblem(problem.id, {
+              timeLimit: Number(timeLimit) || 1.0,
+              memoryLimit: Number(memoryLimit) || 1024,
+              totalPoints: targetPoints,
+              testCases: pointerTests,
+            });
+          }
 
           showToast(
             'Đã nạp bộ Test chuẩn VNOI!',
@@ -439,19 +457,30 @@ export const TestCaseManagerModal: React.FC<TestCaseManagerModalProps> = ({
       await apiService.updateTestCasesMetaOnly(problem.id, metaOnlyList);
 
       // Cập nhật bảng problems và React state (truyền testCases metadata không có input/output để tránh saveTestCases ghi đè)
-      await updateProblem(problem.id, {
-        timeLimit: Number(timeLimit) || 1.0,
-        memoryLimit: Number(memoryLimit) || 1024,
-        totalPoints: targetPoints,
-        testCases: finalizedTests.map((tc) => ({
-          id: tc.id,
-          name: tc.name,
-          points: tc.points,
-          isHidden: tc.isHidden,
-          input: '',
-          expectedOutput: '',
-        })),
-      });
+      const metaTestsForProblem = finalizedTests.map((tc) => ({
+        id: tc.id,
+        name: tc.name,
+        points: tc.points,
+        isHidden: tc.isHidden,
+        input: '',
+        expectedOutput: '',
+      }));
+      if (onCustomSave) {
+        await onCustomSave({
+          timeLimit: Number(timeLimit) || 1.0,
+          memoryLimit: Number(memoryLimit) || 1024,
+          totalPoints: targetPoints,
+          testCases: metaTestsForProblem,
+          savePointerTestCases: false,
+        });
+      } else {
+        await updateProblem(problem.id, {
+          timeLimit: Number(timeLimit) || 1.0,
+          memoryLimit: Number(memoryLimit) || 1024,
+          totalPoints: targetPoints,
+          testCases: metaTestsForProblem,
+        });
+      }
 
       showToast(
         'Đã lưu cấu hình Test',

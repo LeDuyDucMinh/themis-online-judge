@@ -8,11 +8,13 @@ import { ProblemView } from './components/user/ProblemView';
 import { SubmissionHistory } from './components/user/SubmissionHistory';
 import { StudentClassList } from './components/user/StudentClassList';
 import { StudentExamSetsView } from './components/user/StudentExamSetsView';
+import { StudentMockExamView } from './components/user/StudentMockExamView';
 import { TeacherClassList } from './components/admin/TeacherClassList';
 import { TeacherClassDetail, type TeacherClassV2Tab } from './components/admin/TeacherClassDetail';
 import { TeacherOverview } from './components/admin/TeacherOverview';
 import { ProblemBank, type ProblemBankFilterMode } from './components/admin/ProblemBank';
 import { TeacherProblemWorkspace } from './components/admin/TeacherProblemWorkspace';
+import { TeacherMockExamManager } from './components/admin/TeacherMockExamManager';
 import { StudentHomeManager } from './components/admin/StudentHomeManager';
 import { UserManager } from './components/admin/UserManager';
 import { AdminLayout, type AdminTabType } from './components/admin/AdminLayout';
@@ -35,6 +37,7 @@ const ADMIN_TABS: AdminTabType[] = [
   'admin_overview',
   'admin_classes',
   'admin_topics',
+  'admin_mock_exams',
   'admin_student_home',
   'admin_users',
   'admin_banners',
@@ -88,18 +91,20 @@ function MainApp() {
     if (typeof window !== 'undefined' && window.location.hash) {
       const hash = window.location.hash.replace(/^#\/?/, '');
       if (hash.startsWith('submissions')) return 'submissions';
+      if (hash.startsWith('mock-exams')) return 'mock_exams';
       if (hash.startsWith('exam-sets')) return 'exam_sets';
       if (hash.startsWith('admin/countdowns')) return 'admin_student_home';
       if (hash.startsWith('admin/banners')) return 'admin_student_home';
       if (hash.startsWith('admin/student-home')) return 'admin_student_home';
       if (hash.startsWith('admin/users')) return 'admin_users';
+      if (hash.startsWith('admin/mock-exams')) return 'admin_mock_exams';
       if (hash.startsWith('admin/topics') || hash.startsWith('admin/problems')) return 'admin_topics';
       if (hash.startsWith('admin/classes')) return 'admin_classes';
       if (hash.startsWith('admin/overview') || hash === 'admin') return 'admin_overview';
       if (hash.startsWith('classes')) return 'classes';
     }
     const saved = storageService.getCurrentTab() as AdminTabType | null;
-    if (saved === 'submissions' || saved === 'exam_sets') return saved;
+    if (saved === 'submissions' || saved === 'exam_sets' || saved === 'mock_exams') return saved;
     if (isAdminAuthenticated) {
       if (saved === 'admin_banners' || saved === 'admin_countdowns') return 'admin_student_home';
       if (saved && isAdminOnlyTab(saved)) return saved;
@@ -243,7 +248,8 @@ function MainApp() {
       if (
         currentTab === 'classes' ||
         currentTab === 'problems' ||
-        currentTab === 'exam_sets'
+        currentTab === 'exam_sets' ||
+        currentTab === 'mock_exams'
       ) {
         setCurrentTab('admin_overview');
         storageService.setCurrentTab('admin_overview');
@@ -300,13 +306,17 @@ function MainApp() {
         targetHash = activeClassId ? `#admin/classes/${activeClassId}` : '#admin/classes';
       } else if (currentTab === 'admin_topics') {
         targetHash = '#admin/topics';
+      } else if (currentTab === 'admin_mock_exams') {
+        targetHash = '#admin/mock-exams';
       } else if (currentTab === 'submissions') {
         targetHash = '#submissions';
       } else {
         targetHash = '#admin/overview';
       }
     } else {
-      if (currentTab === 'exam_sets') {
+      if (currentTab === 'mock_exams') {
+        targetHash = '#mock-exams';
+      } else if (currentTab === 'exam_sets') {
         targetHash = '#exam-sets';
       } else if (currentTab === 'classes') {
         if (activeClassId) {
@@ -352,6 +362,13 @@ function MainApp() {
         setEditingProblemId(null);
         setCurrentTab('submissions');
         storageService.setCurrentTab('submissions');
+      } else if (hash.startsWith('mock-exams')) {
+        if (!isAdminAuthenticated) {
+          setActiveClassId(null);
+          setSelectedProblem(null);
+          setExamSetProblemContext(undefined);
+          setCurrentTab('mock_exams');
+        }
       } else if (hash.startsWith('exam-sets')) {
         if (!isAdminAuthenticated) {
           setActiveClassId(null);
@@ -411,6 +428,10 @@ function MainApp() {
           setEditingProblemId(null);
           setCurrentTab('admin_users');
           setActiveClassId(null);
+        } else if (hash.startsWith('admin/mock-exams')) {
+          setEditingProblemId(null);
+          setActiveClassId(null);
+          setCurrentTab('admin_mock_exams');
         } else if (hash.startsWith('admin/topics') || hash.startsWith('admin/problems')) {
           setCurrentTab('admin_topics');
           const m = hash.match(/^admin\/problems\/([^/?#]+)/);
@@ -813,6 +834,13 @@ function MainApp() {
                 </div>
               )}
 
+              {/* 3b. Chế độ Thi thử */}
+              {currentTab === 'admin_mock_exams' && (
+                <div className="fj-view-enter">
+                  <TeacherMockExamManager onBreadcrumbChange={setDynamicBreadcrumbParts} />
+                </div>
+              )}
+
               {/* 4. Trang chủ học sinh (chỉ Admin tối cao) */}
               {isSuperAdmin &&
                 (currentTab === 'admin_student_home' ||
@@ -839,7 +867,13 @@ function MainApp() {
               )}
 
               {/* Trang phụ: Toàn bộ lịch sử nộp bài */}
-              {currentTab === 'submissions' && (
+              {currentTab === 'mock_exams' && (
+              <div className="fj-view-enter">
+                <StudentMockExamView />
+              </div>
+            )}
+
+            {currentTab === 'submissions' && (
                 <div className="fj-view-enter">
                   <SubmissionHistory />
                 </div>
@@ -928,6 +962,12 @@ function MainApp() {
                   />
                 </div>
               ))}
+
+            {currentTab === 'mock_exams' && (
+              <div className="fj-view-enter">
+                <StudentMockExamView />
+              </div>
+            )}
 
             {currentTab === 'submissions' && (
               <div className="fj-view-enter">

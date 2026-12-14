@@ -2567,7 +2567,7 @@ export const apiService = {
           submissionsCache.size > 0 &&
           now - submissionsFullFetchAt < SUBMISSIONS_FULL_REFRESH_MS;
 
-        let url = `${base}/rest/v1/submissions?select=${select}&order=submitted_at.desc&limit=2500`;
+        let url = `${base}/rest/v1/submissions?id=not.like.mocksub_%25&select=${select}&order=submitted_at.desc&limit=2500`;
         if (canIncremental && submissionsCache) {
           let latest = 0;
           submissionsCache.forEach((s) => {
@@ -2575,7 +2575,7 @@ export const apiService = {
             if (t > latest) latest = t;
           });
           const since = new Date(Math.max(0, latest - 2 * 60 * 1000)).toISOString();
-          url = `${base}/rest/v1/submissions?select=${select}&submitted_at=gte.${encodeURIComponent(since)}&order=submitted_at.desc&limit=500`;
+          url = `${base}/rest/v1/submissions?id=not.like.mocksub_%25&select=${select}&submitted_at=gte.${encodeURIComponent(since)}&order=submitted_at.desc&limit=500`;
         }
 
         const res = await fetch(url, {
@@ -2602,7 +2602,9 @@ export const apiService = {
               }
             } catch {}
 
-            const mapped = rows.map((item: any): Submission => {
+            const mapped = rows
+              .filter((item: any) => !String(item.id || '').startsWith('mocksub_'))
+              .map((item: any): Submission => {
               let resolvedUserName = item.user_name;
               if (
                 activeStudentName &&
@@ -2660,7 +2662,7 @@ export const apiService = {
 
     // Chỉ dùng bộ nhớ cục bộ làm dự phòng khi không kết nối được Supabase Cloud
     const localSubmissions = await idbService.getAllSubmissions();
-    return sortDesc(localSubmissions);
+    return sortDesc(localSubmissions.filter((s) => !String(s.id || '').startsWith('mocksub_')));
   },
 
   /**
@@ -3052,7 +3054,7 @@ export const apiService = {
         const loadRows = async (): Promise<{ rows: any[]; slim: boolean } | null> => {
           const headers = this.getAntiCacheHeaders();
           try {
-            const res = await fetch(`${base}/rest/v1/problems?select=${slimSelect}&order=code.asc`, {
+            const res = await fetch(`${base}/rest/v1/problems?id=not.like.__mockprob_%25&select=${slimSelect}&order=code.asc`, {
               headers,
               cache: 'no-store',
             });
@@ -3063,7 +3065,7 @@ export const apiService = {
           } catch {
             // thử lại bằng truy vấn đầy đủ bên dưới
           }
-          const res = await fetch(`${base}/rest/v1/problems?order=code.asc`, { headers, cache: 'no-store' });
+          const res = await fetch(`${base}/rest/v1/problems?id=not.like.__mockprob_%25&order=code.asc`, { headers, cache: 'no-store' });
           if (!res.ok) return null;
           const rows = await res.json();
           return Array.isArray(rows) ? { rows, slim: false } : null;
@@ -3140,7 +3142,12 @@ export const apiService = {
           const cloudIdSet = new Set<string>(loaded.rows.map((r: any) => String(r.id)));
           const confirmedGone = Object.keys(tombstones).filter((id) => !cloudIdSet.has(id));
           if (confirmedGone.length > 0) clearProblemTombstones(confirmedGone);
-          const visibleRows = loaded.rows.filter((r: any) => !tombstones[String(r.id)]);
+          const visibleRows = loaded.rows.filter(
+            (r: any) =>
+              !tombstones[String(r.id)] &&
+              !String(r.id || '').startsWith('__mockprob_') &&
+              !String(r.topic_id || '').startsWith('__mock_exam__:')
+          );
 
           const cloudProblems = visibleRows.map((item: any): Problem => {
             const resolvedOwner = normalizeOwnerEmail(
@@ -3259,7 +3266,12 @@ export const apiService = {
     storageProblems.forEach((p) => {
       if (!localMap.has(p.id)) localMap.set(p.id, p);
     });
-    return Array.from(localMap.values()).filter((p) => !tombstones[p.id]);
+    return Array.from(localMap.values()).filter(
+      (p) =>
+        !tombstones[p.id] &&
+        !String(p.id || '').startsWith('__mockprob_') &&
+        !String(p.topicId || '').startsWith('__mock_exam__:')
+    );
   },
 
   /**
