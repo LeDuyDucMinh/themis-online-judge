@@ -40,6 +40,12 @@ import {
   SUBMISSION_RETENTION_DAYS,
   isSubmissionOlderThanDays,
 } from '../src/utils/serverTime.ts';
+import {
+  parseCleanVideoSource,
+  computeHintUnlockState,
+  canRequestLiveReview,
+  buildWeeklyZaloReport,
+} from '../src/types/course.ts';
 
 // Setup mock localStorage and sessionStorage for Node.js environment
 const createMockStorage = () => {
@@ -1184,6 +1190,128 @@ OUTPUT:
     assert.equal(isSubmissionOlderThanDays(expired, 15, baseMs), true);
     assert.equal(isSubmissionOlderThanDays('', 15, baseMs), false);
     assert.equal(isSubmissionOlderThanDays('invalid-date', 15, baseMs), false);
+  });
+
+  // ==========================================
+  // NHOM 9: KHOA HOC TU HOC C++ (VIDEO AN NGUON, GOI Y 3 BAC, LIVE, ZALO)
+  // ==========================================
+  console.log('\nNhom 9: Khoa hoc tu hoc C++');
+
+  await runTest('Khoa hoc: parseCleanVideoSource chuyen dung YouTube, Drive va chan javascript:', () => {
+    const yt = parseCleanVideoSource('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    assert.equal(yt?.provider, 'youtube');
+    assert.ok(yt?.embedUrl.startsWith('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'));
+
+    const ytShort = parseCleanVideoSource('https://youtu.be/abcDEF_123');
+    assert.equal(ytShort?.provider, 'youtube');
+    assert.ok(ytShort?.embedUrl.includes('abcDEF_123'));
+
+    const drv = parseCleanVideoSource('https://drive.google.com/file/d/1XyZ_abC12345/view?usp=sharing');
+    assert.equal(drv?.provider, 'drive');
+    assert.equal(drv?.embedUrl, 'https://drive.google.com/file/d/1XyZ_abC12345/preview');
+
+    const drvOpen = parseCleanVideoSource('https://drive.google.com/open?id=998877_AA');
+    assert.equal(drvOpen?.provider, 'drive');
+    assert.equal(drvOpen?.embedUrl, 'https://drive.google.com/file/d/998877_AA/preview');
+
+    assert.equal(parseCleanVideoSource('javascript:alert(1)'), null);
+    assert.equal(parseCleanVideoSource(''), null);
+  });
+
+  await runTest('Khoa hoc: computeHintUnlockState mo goi y theo moc 3 / 6 / 10 lan sai, 24h va chi mo loi giai sau AC', () => {
+    const baseMs = Date.parse('2026-12-20T10:00:00.000Z');
+    const twoHoursAgo = new Date(baseMs - 2 * 60 * 60 * 1000).toISOString();
+    const twentyFiveHoursAgo = new Date(baseMs - 25 * 60 * 60 * 1000).toISOString();
+
+    const s0 = computeHintUnlockState({ wrongAttempts: 2, firstAttemptAt: twoHoursAgo, solvedAt: null }, baseMs);
+    assert.equal(s0.hint1Unlocked, false);
+    assert.equal(s0.solutionUnlocked, false);
+
+    const s3 = computeHintUnlockState({ wrongAttempts: 3, firstAttemptAt: twoHoursAgo, solvedAt: null }, baseMs);
+    assert.equal(s3.hint1Unlocked, true);
+    assert.equal(s3.hint2Unlocked, false);
+
+    const s6 = computeHintUnlockState({ wrongAttempts: 6, firstAttemptAt: twoHoursAgo, solvedAt: null }, baseMs);
+    assert.equal(s6.hint2Unlocked, true);
+    assert.equal(s6.hint3Unlocked, false);
+
+    const s10 = computeHintUnlockState({ wrongAttempts: 10, firstAttemptAt: twoHoursAgo, solvedAt: null }, baseMs);
+    assert.equal(s10.hint3Unlocked, true);
+    assert.equal(s10.solutionUnlocked, false);
+
+    const s24h = computeHintUnlockState({ wrongAttempts: 1, firstAttemptAt: twentyFiveHoursAgo, solvedAt: null }, baseMs);
+    assert.equal(s24h.hint1Unlocked, true);
+    assert.equal(s24h.hint2Unlocked, true);
+    assert.equal(s24h.hint3Unlocked, true);
+    assert.equal(s24h.solutionUnlocked, false);
+
+    const sAc = computeHintUnlockState({ wrongAttempts: 0, firstAttemptAt: twoHoursAgo, solvedAt: twoHoursAgo }, baseMs);
+    assert.equal(sAc.solutionUnlocked, true);
+    assert.equal(sAc.hint3Unlocked, true);
+  });
+
+  await runTest('Khoa hoc: canRequestLiveReview kiem tra han Live, da xem video, >= 3 lan sai va moc 16h VN', () => {
+    const beforeCutoffMs = Date.parse('2026-12-20T14:30:00+07:00');
+    const afterCutoffMs = Date.parse('2026-12-20T16:15:00+07:00');
+    const activeEnr = { status: 'approved' as const, liveExpiresAt: '2026-12-30T23:59:59+07:00' };
+    const expiredEnr = { status: 'approved' as const, liveExpiresAt: '2026-12-10T23:59:59+07:00' };
+
+    assert.equal(
+      canRequestLiveReview({
+        enrollment: expiredEnr,
+        progress: { watchedVideoAt: '2026-12-19T00:00:00Z', wrongAttempts: 5, solvedAt: null },
+        nowMs: beforeCutoffMs,
+      }).allowed,
+      false
+    );
+
+    assert.equal(
+      canRequestLiveReview({
+        enrollment: activeEnr,
+        progress: { watchedVideoAt: null, wrongAttempts: 5, solvedAt: null },
+        nowMs: beforeCutoffMs,
+      }).allowed,
+      false
+    );
+
+    assert.equal(
+      canRequestLiveReview({
+        enrollment: activeEnr,
+        progress: { watchedVideoAt: '2026-12-19T00:00:00Z', wrongAttempts: 2, solvedAt: null },
+        nowMs: beforeCutoffMs,
+      }).allowed,
+      false
+    );
+
+    const okBefore = canRequestLiveReview({
+      enrollment: activeEnr,
+      progress: { watchedVideoAt: '2026-12-19T00:00:00Z', wrongAttempts: 3, solvedAt: null },
+      nowMs: beforeCutoffMs,
+    });
+    assert.equal(okBefore.allowed, true);
+    assert.equal(okBefore.isAfterCutoffToday, false);
+
+    const okAfter = canRequestLiveReview({
+      enrollment: activeEnr,
+      progress: { watchedVideoAt: '2026-12-19T00:00:00Z', wrongAttempts: 3, solvedAt: null },
+      nowMs: afterCutoffMs,
+    });
+    assert.equal(okAfter.allowed, true);
+    assert.equal(okAfter.isAfterCutoffToday, true);
+  });
+
+  await runTest('Khoa hoc: buildWeeklyZaloReport danh dau Hoc deu khi dat >= 3/3 buoi', () => {
+    const txt = buildWeeklyZaloReport({
+      courseTitle: 'Mức 1 - MG',
+      studentName: 'Nguyễn Văn An',
+      weekLabel: 'Tuần 2',
+      completedSessionsInWeek: 3,
+      solvedCount: 9,
+      totalProblems: 36,
+      liveActive: true,
+    });
+    assert.ok(txt.includes('Học đều (3/3 buổi/tuần)'));
+    assert.ok(txt.includes('9/36 bài đạt AC'));
   });
 
   console.log('\n====================================================');

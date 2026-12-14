@@ -9,12 +9,14 @@ import { SubmissionHistory } from './components/user/SubmissionHistory';
 import { StudentClassList } from './components/user/StudentClassList';
 import { StudentExamSetsView } from './components/user/StudentExamSetsView';
 import { StudentMockExamView } from './components/user/StudentMockExamView';
+import { StudentCoursesView, type ProblemCourseContext } from './components/user/StudentCoursesView';
 import { TeacherClassList } from './components/admin/TeacherClassList';
 import { TeacherClassDetail, type TeacherClassV2Tab } from './components/admin/TeacherClassDetail';
 import { TeacherOverview } from './components/admin/TeacherOverview';
 import { ProblemBank, type ProblemBankFilterMode } from './components/admin/ProblemBank';
 import { TeacherProblemWorkspace } from './components/admin/TeacherProblemWorkspace';
 import { TeacherMockExamManager } from './components/admin/TeacherMockExamManager';
+import { TeacherCourseManager } from './components/admin/TeacherCourseManager';
 import { StudentHomeManager } from './components/admin/StudentHomeManager';
 import { UserManager } from './components/admin/UserManager';
 import { AdminLayout, type AdminTabType } from './components/admin/AdminLayout';
@@ -32,12 +34,14 @@ import type { Problem } from './types/judge';
 import { Heart } from 'lucide-react';
 
 import { storageService } from './services/storageService';
+import { courseService } from './services/courseService';
 
 const ADMIN_TABS: AdminTabType[] = [
   'admin_overview',
   'admin_classes',
   'admin_topics',
   'admin_mock_exams',
+  'admin_courses',
   'admin_student_home',
   'admin_users',
   'admin_banners',
@@ -91,12 +95,14 @@ function MainApp() {
     if (typeof window !== 'undefined' && window.location.hash) {
       const hash = window.location.hash.replace(/^#\/?/, '');
       if (hash.startsWith('submissions')) return 'submissions';
+      if (hash.startsWith('courses')) return 'courses';
       if (hash.startsWith('mock-exams')) return 'mock_exams';
       if (hash.startsWith('exam-sets')) return 'exam_sets';
       if (hash.startsWith('admin/countdowns')) return 'admin_student_home';
       if (hash.startsWith('admin/banners')) return 'admin_student_home';
       if (hash.startsWith('admin/student-home')) return 'admin_student_home';
       if (hash.startsWith('admin/users')) return 'admin_users';
+      if (hash.startsWith('admin/courses')) return 'admin_courses';
       if (hash.startsWith('admin/mock-exams')) return 'admin_mock_exams';
       if (hash.startsWith('admin/topics') || hash.startsWith('admin/problems')) return 'admin_topics';
       if (hash.startsWith('admin/classes')) return 'admin_classes';
@@ -104,7 +110,7 @@ function MainApp() {
       if (hash.startsWith('classes')) return 'classes';
     }
     const saved = storageService.getCurrentTab() as AdminTabType | null;
-    if (saved === 'submissions' || saved === 'exam_sets' || saved === 'mock_exams') return saved;
+    if (saved === 'submissions' || saved === 'exam_sets' || saved === 'mock_exams' || saved === 'courses') return saved;
     if (isAdminAuthenticated) {
       if (saved === 'admin_banners' || saved === 'admin_countdowns') return 'admin_student_home';
       if (saved && isAdminOnlyTab(saved)) return saved;
@@ -127,10 +133,45 @@ function MainApp() {
   const [classInitialTab, setClassInitialTab] = useState<TeacherClassV2Tab>('students');
   const [classFilterZeroAc, setClassFilterZeroAc] = useState(false);
 
-  // Bộ đề đang mở ở màn Học sinh
+  // Bộ đề & Khóa học đang mở ở màn Học sinh
   const [activeStudentExamSetId, setActiveStudentExamSetId] = useState<string | null>(null);
+  const [activeStudentCourseId, setActiveStudentCourseId] = useState<string | null>(null);
+  const [activeCourseProblemContext, setActiveCourseProblemContext] = useState<ProblemCourseContext | undefined>(undefined);
+  const [canCreateCourses, setCanCreateCourses] = useState<boolean>(false);
+  const [coursePermsLoaded, setCoursePermsLoaded] = useState<boolean>(false);
   // Breadcrumb động từ màn Bộ đề của Giáo viên
   const [dynamicBreadcrumbParts, setDynamicBreadcrumbParts] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) {
+      setCanCreateCourses(false);
+      setCoursePermsLoaded(false);
+      return;
+    }
+    if (isSuperAdmin) {
+      setCanCreateCourses(true);
+      setCoursePermsLoaded(true);
+      return;
+    }
+    let mounted = true;
+    courseService
+      .fetchCourseCreatorPermissions()
+      .then((res) => {
+        if (mounted) {
+          setCanCreateCourses(res.canCreateCourses);
+          setCoursePermsLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setCanCreateCourses(false);
+          setCoursePermsLoaded(true);
+        }
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isAdminAuthenticated, isSuperAdmin]);
 
   // Trang Sửa bài một trang (GV v2)
   const [editingProblemId, setEditingProblemId] = useState<string | 'NEW' | null>(null);
@@ -237,9 +278,16 @@ function MainApp() {
       ) {
         setCurrentTab('admin_overview');
         storageService.setCurrentTab('admin_overview');
+      } else if (
+        coursePermsLoaded &&
+        !canCreateCourses &&
+        (currentTab === 'admin_courses' || currentHash.startsWith('admin/courses'))
+      ) {
+        setCurrentTab('admin_overview');
+        storageService.setCurrentTab('admin_overview');
       }
     }
-  }, [isAdminAuthenticated, isSuperAdmin, isAuthLoading, currentTab]);
+  }, [isAdminAuthenticated, isSuperAdmin, isAuthLoading, currentTab, canCreateCourses, coursePermsLoaded]);
 
   // Đặt màn hình mặc định theo vai trò
   useEffect(() => {
@@ -249,7 +297,8 @@ function MainApp() {
         currentTab === 'classes' ||
         currentTab === 'problems' ||
         currentTab === 'exam_sets' ||
-        currentTab === 'mock_exams'
+        currentTab === 'mock_exams' ||
+        currentTab === 'courses'
       ) {
         setCurrentTab('admin_overview');
         storageService.setCurrentTab('admin_overview');
@@ -308,13 +357,17 @@ function MainApp() {
         targetHash = '#admin/topics';
       } else if (currentTab === 'admin_mock_exams') {
         targetHash = '#admin/mock-exams';
+      } else if (currentTab === 'admin_courses') {
+        targetHash = '#admin/courses';
       } else if (currentTab === 'submissions') {
         targetHash = '#submissions';
       } else {
         targetHash = '#admin/overview';
       }
     } else {
-      if (currentTab === 'mock_exams') {
+      if (currentTab === 'courses') {
+        targetHash = '#courses';
+      } else if (currentTab === 'mock_exams') {
         targetHash = '#mock-exams';
       } else if (currentTab === 'exam_sets') {
         targetHash = '#exam-sets';
@@ -362,6 +415,14 @@ function MainApp() {
         setEditingProblemId(null);
         setCurrentTab('submissions');
         storageService.setCurrentTab('submissions');
+      } else if (hash.startsWith('courses')) {
+        if (!isAdminAuthenticated) {
+          setActiveClassId(null);
+          setSelectedProblem(null);
+          setExamSetProblemContext(undefined);
+          setActiveCourseProblemContext(undefined);
+          setCurrentTab('courses');
+        }
       } else if (hash.startsWith('mock-exams')) {
         if (!isAdminAuthenticated) {
           setActiveClassId(null);
@@ -428,6 +489,10 @@ function MainApp() {
           setEditingProblemId(null);
           setCurrentTab('admin_users');
           setActiveClassId(null);
+        } else if (hash.startsWith('admin/courses')) {
+          setEditingProblemId(null);
+          setActiveClassId(null);
+          setCurrentTab(isSuperAdmin || canCreateCourses ? 'admin_courses' : 'admin_overview');
         } else if (hash.startsWith('admin/mock-exams')) {
           setEditingProblemId(null);
           setActiveClassId(null);
@@ -506,6 +571,7 @@ function MainApp() {
   const handleBackToList = () => {
     setSelectedProblem(null);
     setExamSetProblemContext(undefined);
+    setActiveCourseProblemContext(undefined);
     storageService.setSelectedProblemId(null);
   };
 
@@ -755,6 +821,7 @@ function MainApp() {
           currentTab={currentTab}
           setCurrentTab={(tab) => handleNavigateV2Tab(tab)}
           breadcrumb={adminBreadcrumb}
+          canCreateCourses={canCreateCourses}
           onResetEditing={() => {
             setEditingProblemId(null);
             setEditingProblemFocus(undefined);
@@ -841,6 +908,16 @@ function MainApp() {
                 </div>
               )}
 
+              {/* 3c. Quản lý Khóa học (chỉ Admin hoặc GV được cấp quyền) */}
+              {currentTab === 'admin_courses' && (
+                <div className="fj-view-enter">
+                  <TeacherCourseManager
+                    canCreateCourses={canCreateCourses}
+                    onBreadcrumbChange={setDynamicBreadcrumbParts}
+                  />
+                </div>
+              )}
+
               {/* 4. Trang chủ học sinh (chỉ Admin tối cao) */}
               {isSuperAdmin &&
                 (currentTab === 'admin_student_home' ||
@@ -867,13 +944,7 @@ function MainApp() {
               )}
 
               {/* Trang phụ: Toàn bộ lịch sử nộp bài */}
-              {currentTab === 'mock_exams' && (
-              <div className="fj-view-enter">
-                <StudentMockExamView />
-              </div>
-            )}
-
-            {currentTab === 'submissions' && (
+              {currentTab === 'submissions' && (
                 <div className="fj-view-enter">
                   <SubmissionHistory />
                 </div>
@@ -887,7 +958,10 @@ function MainApp() {
           <Navbar
             currentTab={currentTab}
             onOpenJoinCodeModal={() => setIsJoinCodeModalOpen(true)}
-            onResetExamSetSelection={() => setActiveStudentExamSetId(null)}
+            onResetExamSetSelection={() => {
+              setActiveStudentExamSetId(null);
+              setActiveCourseProblemContext(undefined);
+            }}
             setCurrentTab={(tab) => {
               if (isAuthLoading) return;
               if (isAdminOnlyTab(tab) && !isAdminAuthenticated) {
@@ -901,11 +975,39 @@ function MainApp() {
               storageService.setCurrentTab(tab);
               setSelectedProblem(null);
               setExamSetProblemContext(undefined);
+              setActiveCourseProblemContext(undefined);
               storageService.setSelectedProblemId(null);
             }}
           />
 
           <main className="flex-1">
+            {/* Khóa học tự học C++ */}
+            {currentTab === 'courses' &&
+              (activeSelectedProblem ? (
+                <div className="fj-view-enter">
+                  <ProblemView
+                    problem={activeSelectedProblem}
+                    contextLabel={
+                      activeCourseProblemContext
+                        ? `${activeCourseProblemContext.courseTitle} · ${activeCourseProblemContext.sessionTitle}`
+                        : 'Khóa học'
+                    }
+                    courseContext={activeCourseProblemContext}
+                    onBackToList={handleBackToList}
+                  />
+                </div>
+              ) : (
+                <div className="fj-view-enter">
+                  <StudentCoursesView
+                    selectedCourseId={activeStudentCourseId}
+                    onSelectCourseId={setActiveStudentCourseId}
+                    onSelectCourseProblem={(p, ctx) => {
+                      setActiveCourseProblemContext(ctx);
+                      handleSelectProblem(p, `${ctx.courseTitle} · ${ctx.sessionTitle}`);
+                    }}
+                  />
+                </div>
+              ))}
             {/* Bộ đề của tôi (Bộ đề · Các đề · Chi tiết đề -> Làm bài) */}
             {currentTab === 'exam_sets' &&
               (activeSelectedProblem ? (

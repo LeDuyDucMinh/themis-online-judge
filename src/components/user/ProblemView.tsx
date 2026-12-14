@@ -11,14 +11,28 @@ import {
   type SupportedLanguage,
 } from '../../services/judgeEngine';
 import { apiService } from '../../services/apiService';
+import { courseService } from '../../services/courseService';
+import {
+  canRequestLiveReview,
+  computeHintUnlockState,
+  type CourseProblemGuideView,
+  type CourseProblemProgress,
+} from '../../types/course';
+import type { ProblemCourseContext } from './StudentCoursesView';
 
 interface ProblemViewProps {
   problem: Problem;
   onBackToList: () => void;
   contextLabel?: string;
+  courseContext?: ProblemCourseContext;
 }
 
-export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList, contextLabel }) => {
+export const ProblemView: React.FC<ProblemViewProps> = ({
+  problem,
+  onBackToList,
+  contextLabel,
+  courseContext,
+}) => {
   const {
     submitCode,
     submissions,
@@ -27,7 +41,24 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList,
     activeClass,
     topics,
     showToast,
+    serverNowMs,
   } = useJudge();
+
+  const [courseProgress, setCourseProgress] = useState<CourseProblemProgress | null>(
+    courseContext?.progress || null
+  );
+  const [courseGuide, setCourseGuide] = useState<CourseProblemGuideView | null>(null);
+  const [isLoadingGuide, setIsLoadingGuide] = useState(false);
+  const [isGuideExpanded, setIsGuideExpanded] = useState(false);
+  const [liveNote, setLiveNote] = useState('');
+  const [isRequestingLive, setIsRequestingLive] = useState(false);
+
+  useEffect(() => {
+    setCourseProgress(courseContext?.progress || null);
+    setCourseGuide(null);
+    setIsGuideExpanded(false);
+    setLiveNote('');
+  }, [problem.id, courseContext?.courseId]);
 
   const [language, setLanguage] = useState<SupportedLanguage>('cpp');
   const [code, setCode] = useState<string>(() => {
@@ -180,6 +211,32 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList,
       setLatestSubmission(sub);
       if (sub.totalTests > 0) {
         setTotalTestsRunning(sub.totalTests);
+      }
+      if (courseContext) {
+        const isAc =
+          sub.overallVerdict === 'AC' ||
+          (sub.totalTests > 0 && sub.passedCount === sub.totalTests);
+        courseService
+          .recordCourseProblemAttempt(
+            courseContext.courseId,
+            problem.id,
+            isAc,
+            sub.totalPointsEarned
+          )
+          .then((updated) => {
+            if (updated) {
+              setCourseProgress(updated);
+              courseContext.onProgressUpdated(updated);
+              if (isGuideExpanded) {
+                const sig = `${updated.wrongAttempts}_${updated.solvedAt ? 1 : 0}`;
+                courseService
+                  .fetchCourseProblemGuideForStudent(courseContext.courseId, problem.id, sig)
+                  .then((g) => setCourseGuide(g))
+                  .catch(() => {});
+              }
+            }
+          })
+          .catch(() => {});
       }
     } catch (err: unknown) {
       console.error(err);
@@ -351,6 +408,242 @@ export const ProblemView: React.FC<ProblemViewProps> = ({ problem, onBackToList,
               />
             </div>
           )}
+
+          {/* Khối Gợi ý 3 bậc, Lời giải sau AC, Ghi chú test & Đăng ký chữa bài Live (chỉ hiện trong Khóa học) */}
+          {courseContext && (() => {
+            const hintState = computeHintUnlockState(courseProgress, serverNowMs);
+            const liveEligibility = canRequestLiveReview({
+              enrollment: courseContext.enrollment,
+              progress: courseProgress,
+              cutoffHour: courseContext.cutoffHour,
+              nowMs: serverNowMs,
+            });
+            const sig = `${hintState.wrongAttempts}_${hintState.solutionUnlocked ? 1 : 0}`;
+
+            const handleLoadGuide = async () => {
+              const nextOpen = !isGuideExpanded;
+              setIsGuideExpanded(nextOpen);
+              if (nextOpen && !courseGuide) {
+                setIsLoadingGuide(true);
+                try {
+                  const g = await courseService.fetchCourseProblemGuideForStudent(
+                    courseContext.courseId,
+                    problem.id,
+                    sig
+                  );
+                  setCourseGuide(g);
+                } catch (err: unknown) {
+                  showToast(
+                    'Không tải được gợi ý',
+                    (err as Error)?.message || 'Vui lòng thử lại',
+                    'error'
+                  );
+                } finally {
+                  setIsLoadingGuide(false);
+                }
+              }
+            };
+
+            return (
+              <div
+                className="mt-6 border border-[#D9D2C3] bg-[#FFFDF8] p-4 space-y-3"
+                style={{ borderRadius: 4, fontFamily: "'Be Vietnam Pro', sans-serif" }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[14px] font-bold text-[#1F1D1A]">
+                      Hỗ trợ trong khóa học
+                    </div>
+                    <div className="text-[12px] text-[#6B655C]">
+                      Số lần nộp chưa AC: <b className="font-mono">{hintState.wrongAttempts}</b>
+                      {hintState.hoursUntil24hUnlock !== null && !hintState.hint1Unlocked
+                        ? ` · Mở gợi ý theo thời gian sau ~${hintState.hoursUntil24hUnlock}h`
+                        : ''}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleLoadGuide()}
+                    className="px-3 py-1.5 border border-[#1F1D1A] bg-[#F4F0E8] hover:bg-[#EAE3D5] text-[12.5px] font-semibold text-[#1F1D1A] cursor-pointer"
+                    style={{ borderRadius: 4 }}
+                  >
+                    {isGuideExpanded ? 'Ẩn gợi ý & lời giải' : 'Mở gợi ý & lời giải'}
+                  </button>
+                </div>
+
+                {isGuideExpanded && (
+                  <div className="space-y-3 pt-2 border-t border-[#D9D2C3] text-[13px]">
+                    {isLoadingGuide ? (
+                      <div className="text-[#6B655C]">Đang tải hướng dẫn bài tập...</div>
+                    ) : courseGuide ? (
+                      <>
+                        {([
+                          {
+                            idx: 1,
+                            label: 'Gợi ý bậc 1 (Mở sau 3 lần sai hoặc 24h)',
+                            unlocked: courseGuide.unlocked.hint1,
+                            has: courseGuide.hasHint1,
+                            content: courseGuide.hint1,
+                          },
+                          {
+                            idx: 2,
+                            label: 'Gợi ý bậc 2 (Mở sau 6 lần sai hoặc 24h)',
+                            unlocked: courseGuide.unlocked.hint2,
+                            has: courseGuide.hasHint2,
+                            content: courseGuide.hint2,
+                          },
+                          {
+                            idx: 3,
+                            label: 'Gợi ý bậc 3 (Mở sau 10 lần sai hoặc 24h)',
+                            unlocked: courseGuide.unlocked.hint3,
+                            has: courseGuide.hasHint3,
+                            content: courseGuide.hint3,
+                          },
+                        ] as const).map((h) => (
+                          <div
+                            key={h.idx}
+                            className="p-3 border border-[#D9D2C3] bg-[#F4F0E8]"
+                            style={{ borderRadius: 4 }}
+                          >
+                            <div className="font-bold text-[#1F1D1A] text-[12.5px]">{h.label}</div>
+                            {!h.has ? (
+                              <div className="text-[#6B655C] mt-1">Giáo viên chưa nhập mục này.</div>
+                            ) : h.unlocked && h.content ? (
+                              <div className="mt-1 text-[#1F1D1A]">
+                                <MathRenderer content={h.content} />
+                              </div>
+                            ) : (
+                              <div className="text-[#6B655C] mt-1">
+                                Đang khóa — nộp thử thêm hoặc chờ đủ 24 giờ để mở.
+                              </div>
+                            )}
+                          </div>
+                        ))}
+
+                        <div
+                          className="p-3 border border-[#D9D2C3] bg-[#F4F0E8]"
+                          style={{ borderRadius: 4 }}
+                        >
+                          <div className="font-bold text-[#1F1D1A] text-[12.5px]">
+                            Lời giải chi tiết (Mở sau khi đạt AC)
+                          </div>
+                          {!courseGuide.hasSolution ? (
+                            <div className="text-[#6B655C] mt-1">Chưa có lời giải chi tiết.</div>
+                          ) : courseGuide.unlocked.solution && courseGuide.solutionMarkdown ? (
+                            <div className="mt-1.5 text-[#1F1D1A]">
+                              <MathRenderer content={courseGuide.solutionMarkdown} />
+                            </div>
+                          ) : (
+                            <div className="text-[#B4281F] mt-1 font-medium">
+                              Hoàn thành bài (AC 100%) để mở khóa lời giải chi tiết.
+                            </div>
+                          )}
+                        </div>
+
+                        {courseGuide.testNotes.length > 0 && (
+                          <div
+                            className="p-3 border border-[#D9D2C3] bg-[#FFFDF8] space-y-1.5"
+                            style={{ borderRadius: 4 }}
+                          >
+                            <div className="font-bold text-[#1F1D1A] text-[12.5px]">
+                              Ghi chú giáo viên theo từng Test
+                            </div>
+                            {courseGuide.testNotes.map((tn, idx) => (
+                              <div key={idx} className="text-[12.5px] text-[#1F1D1A]">
+                                <span className="font-mono font-bold text-[#B4281F]">
+                                  {tn.testRange}:
+                                </span>{' '}
+                                {tn.note}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ) : null}
+                  </div>
+                )}
+
+                {/* Đăng ký chữa bài Live */}
+                <div className="pt-3 border-t border-[#D9D2C3] space-y-2">
+                  <div className="text-[12.5px] font-bold text-[#1F1D1A]">
+                    Đăng ký chữa bài tại buổi Live
+                  </div>
+                  {courseProgress?.liveRequestedAt ? (
+                    <div className="text-[12.5px] font-semibold text-[#2F6B3F]">
+                      Đã gửi yêu cầu chữa bài này cho giáo viên.
+                      {courseProgress.liveRequestNote
+                        ? ` Ghi chú: "${courseProgress.liveRequestNote}"`
+                        : ''}
+                    </div>
+                  ) : liveEligibility.allowed ? (
+                    <div className="space-y-2">
+                      {liveEligibility.isAfterCutoffToday && (
+                        <div className="text-[12px] text-[#8C620B]">
+                          Hiện đã qua {courseContext.cutoffHour}:00 — yêu cầu này sẽ được chuyển sang buổi Live tiếp theo.
+                        </div>
+                      )}
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={liveNote}
+                          onChange={(e) => setLiveNote(e.target.value)}
+                          placeholder="Ghi chú phần bạn đang vướng (tùy chọn)..."
+                          className="flex-1 px-2.5 py-1.5 border border-[#D9D2C3] bg-[#FFFDF8] text-[12.5px]"
+                        />
+                        <button
+                          type="button"
+                          disabled={isRequestingLive}
+                          onClick={async () => {
+                            setIsRequestingLive(true);
+                            try {
+                              const res = await courseService.requestCourseLiveReview(
+                                courseContext.courseId,
+                                problem.id,
+                                liveNote
+                              );
+                              const updated: CourseProblemProgress = {
+                                ...(courseProgress || {
+                                  id: '',
+                                  courseId: courseContext.courseId,
+                                  userId: currentStudent?.id || '',
+                                  problemId: problem.id,
+                                  wrongAttempts: hintState.wrongAttempts,
+                                  bestPoints: 0,
+                                }),
+                                liveRequestedAt: res.liveRequestedAt,
+                                liveRequestNote: res.liveRequestNote,
+                              };
+                              setCourseProgress(updated);
+                              courseContext.onProgressUpdated(updated);
+                              showToast(
+                                'Đã đăng ký chữa bài Live',
+                                'Giáo viên đã nhận bài vào danh sách chữa trực tiếp.',
+                                'success'
+                              );
+                            } catch (err: unknown) {
+                              showToast(
+                                'Chưa thể đăng ký chữa bài',
+                                (err as Error)?.message || 'Vui lòng kiểm tra điều kiện',
+                                'error'
+                              );
+                            } finally {
+                              setIsRequestingLive(false);
+                            }
+                          }}
+                          className="px-3 py-1.5 bg-[#B4281F] hover:bg-[#961F17] text-[#FFFDF8] text-[12.5px] font-bold cursor-pointer shrink-0"
+                          style={{ borderRadius: 4 }}
+                        >
+                          {isRequestingLive ? 'Đang gửi...' : 'Đăng ký chữa bài'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-[12px] text-[#6B655C]">{liveEligibility.reason}</div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </aside>
 
         {/* CỘT PHẢI: TRÌNH SOẠN THẢO CODE & KẾT QUẢ CHẤM */}

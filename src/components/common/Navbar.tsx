@@ -136,6 +136,19 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             type="button"
+            className={`nav-link whitespace-nowrap ${currentTab === 'courses' ? 'on' : ''}`}
+            style={{ height: 60 }}
+            onClick={() => {
+              setCurrentTab('courses');
+              setActiveClassId(null);
+              onResetExamSetSelection?.();
+            }}
+          >
+            Khóa học
+          </button>
+
+          <button
+            type="button"
             className={`nav-link whitespace-nowrap ${currentTab === 'mock_exams' ? 'on' : ''}`}
             style={{ height: 60 }}
             onClick={() => {
