@@ -22,6 +22,7 @@ import {
   getDuplicateProblemCodeSet,
   formatProblemDisplayCode,
   resolveProblemByRef,
+  classifyProblemStorageFolderFiles,
   type Problem,
   type Submission,
   normalizeCoTeacherIds,
@@ -1245,6 +1246,53 @@ OUTPUT:
     assert.equal(resolveProblemByRef('TONG', sampleProblems)?.id, 'p1');
     assert.equal(resolveProblemByRef('tong', sampleProblems)?.id, 'p1');
     assert.equal(resolveProblemByRef('KHONG_CO', sampleProblems), undefined);
+  });
+
+  await runTest('Storage cleanup: classifyProblemStorageFolderFiles xoa dung file mo coi & ban cu', () => {
+    const activeIds = new Set(['prob_live']);
+
+    // 1. Bai da bi xoa -> tat ca file la mo coi
+    const deletedRes = classifyProblemStorageFolderFiles(
+      'prob_deleted',
+      [
+        { name: 'tests_17000001_a.zip', size: 1000 },
+        { name: 'tests_17000002_b.zip', size: 2000 },
+      ],
+      activeIds
+    );
+    assert.equal(deletedRes.activeFiles.length, 0);
+    assert.equal(deletedRes.orphanFiles.length, 2);
+
+    // 2. Bai dang ton tai chi co 1 phien ban gom 2 goi con -> giu nguyen ca 2 goi
+    const singleMultiPart = classifyProblemStorageFolderFiles(
+      'prob_live',
+      [
+        { name: 'tests_17000009_p1_aaa.zip', size: 3000 },
+        { name: 'tests_17000009_p2_bbb.zip', size: 4000 },
+      ],
+      activeIds
+    );
+    assert.equal(singleMultiPart.activeFiles.length, 2);
+    assert.equal(singleMultiPart.orphanFiles.length, 0);
+
+    // 3. Bai dang ton tai co ban cu + ban moi gom nhieu goi -> chi don ban cu
+    const mixedRes = classifyProblemStorageFolderFiles(
+      'prob_live',
+      [
+        { name: 'tests_17000001_old.zip', size: 500 },
+        { name: 'tests_17000009_p1_new.zip', size: 3000 },
+        { name: 'tests_17000009_p2_new.zip', size: 4000 },
+      ],
+      activeIds
+    );
+    assert.deepEqual(
+      mixedRes.activeFiles.map((f) => f.name),
+      ['tests_17000009_p1_new.zip', 'tests_17000009_p2_new.zip']
+    );
+    assert.deepEqual(
+      mixedRes.orphanFiles.map((f) => f.name),
+      ['tests_17000001_old.zip']
+    );
   });
 
   console.log('\n====================================================');

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
+import { apiService } from '../../services/apiService';
 import { normalizeCoTeacherIds, normalizeOwnerEmail } from '../../types/judge';
 import { computeExamState, sortExamCountdowns } from '../common/ExamCountdownCard';
 import {
@@ -27,10 +28,81 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
     examCountdowns,
     getStudentsInClass,
     getPendingStudentsInClass,
+    showToast,
+    openConfirmModal,
   } = useJudge();
 
   const [vpsHealth, setVpsHealth] = useState<JudgeHealthSnapshot | null>(() => getCachedJudgeHealth());
   const [isCheckingVps, setIsCheckingVps] = useState(false);
+
+  const [storageAudit, setStorageAudit] = useState<{
+    totalFolders: number;
+    orphanFolders: number;
+    activeFileCount: number;
+    activeBytes: number;
+    orphanFileCount: number;
+    orphanBytes: number;
+    orphanPaths: string[];
+  } | null>(null);
+  const [isAuditingStorage, setIsAuditingStorage] = useState(false);
+  const [isCleaningStorage, setIsCleaningStorage] = useState(false);
+
+  const formatStorageSize = (bytes: number): string => {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${bytes} B`;
+  };
+
+  const handleAuditStorage = async () => {
+    if (isAuditingStorage || isCleaningStorage) return;
+    setIsAuditingStorage(true);
+    try {
+      const result = await apiService.auditOrphanTestCasesStorage();
+      setStorageAudit(result);
+    } catch (err: unknown) {
+      showToast(
+        'Không thể quét Storage',
+        (err as Error)?.message || 'Vui lòng thử lại sau.',
+        'error'
+      );
+    } finally {
+      setIsAuditingStorage(false);
+    }
+  };
+
+  const handleCleanOrphanStorage = () => {
+    if (!storageAudit || storageAudit.orphanFileCount === 0 || isCleaningStorage) return;
+    const count = storageAudit.orphanFileCount;
+    const sizeText = formatStorageSize(storageAudit.orphanBytes);
+    const pathsToDelete = [...storageAudit.orphanPaths];
+
+    openConfirmModal({
+      title: 'Dọn file Storage mồ côi',
+      message: `Xóa vĩnh viễn ${count} file .zip rác (${sizeText}) thuộc các bài tập đã xóa hoặc phiên bản cũ bị sót lại? Các bài tập đang tồn tại trên hệ thống không bị ảnh hưởng.`,
+      confirmLabel: `Dọn ngay (${sizeText})`,
+      onConfirm: async () => {
+        setIsCleaningStorage(true);
+        try {
+          const { deletedCount } = await apiService.deleteTestCaseStoragePaths(pathsToDelete);
+          showToast(
+            'Đã dọn sạch Storage',
+            `Đã xóa ${deletedCount} file .zip mồ côi, giải phóng khoảng ${sizeText}.`,
+            'success'
+          );
+          const refreshed = await apiService.auditOrphanTestCasesStorage();
+          setStorageAudit(refreshed);
+        } catch (err: unknown) {
+          showToast(
+            'Lỗi dọn Storage',
+            (err as Error)?.message || 'Không thể xóa file trên Supabase Storage.',
+            'error'
+          );
+        } finally {
+          setIsCleaningStorage(false);
+        }
+      },
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -257,6 +329,68 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
                   >
                     Cấu hình →
                   </button>
+                </div>
+              </div>
+
+              {/* Dòng kiểm tra & dọn file Storage mồ côi */}
+              <div className="py-3.5 grid grid-cols-[22px_1fr_auto] gap-2.5 items-center text-[15px]">
+                <i
+                  className={`inline-block w-[10px] h-[10px] rounded-[2px] ${
+                    isAuditingStorage || isCleaningStorage
+                      ? 'bg-[#A1A1AA]'
+                      : !storageAudit
+                      ? 'bg-[#A1A1AA]'
+                      : storageAudit.orphanFileCount === 0
+                      ? 'bg-[#1B8A4B]'
+                      : 'bg-[#E07B00]'
+                  }`}
+                />
+                <span>
+                  {isCleaningStorage ? (
+                    <span className="text-[#52525B]">Đang xóa các file .zip mồ côi trên Storage...</span>
+                  ) : isAuditingStorage ? (
+                    <span className="text-[#52525B]">
+                      Đang quét bucket <code className="font-mono">testcases</code> trên Supabase Storage...
+                    </span>
+                  ) : !storageAudit ? (
+                    <span>
+                      Kho lưu trữ bộ test (File Storage): bấm &quot;Quét rác&quot; để kiểm tra file{' '}
+                      <code className="font-mono">.zip</code> mồ côi của bài đã xóa
+                    </span>
+                  ) : storageAudit.orphanFileCount === 0 ? (
+                    <>
+                      Kho bộ test sạch (không có file mồ côi) · Đang dùng{' '}
+                      <b className="font-mono">{formatStorageSize(storageAudit.activeBytes)}</b> (
+                      {storageAudit.activeFileCount} file)
+                    </>
+                  ) : (
+                    <>
+                      Phát hiện <b>{storageAudit.orphanFileCount} file .zip mồ côi / phiên bản cũ</b> (
+                      <b className="font-mono">{formatStorageSize(storageAudit.orphanBytes)}</b>) · Đang
+                      dùng hợp lệ{' '}
+                      <span className="font-mono">{formatStorageSize(storageAudit.activeBytes)}</span>
+                    </>
+                  )}
+                </span>
+                <div className="flex items-center gap-3 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => void handleAuditStorage()}
+                    disabled={isAuditingStorage || isCleaningStorage}
+                    className="text-[13px] text-[#52525B] hover:text-[#18181B] underline underline-offset-3 cursor-pointer disabled:opacity-50"
+                  >
+                    {storageAudit ? 'Quét lại' : 'Quét rác'}
+                  </button>
+                  {storageAudit && storageAudit.orphanFileCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleCleanOrphanStorage}
+                      disabled={isAuditingStorage || isCleaningStorage}
+                      className="text-[#D32F2F] hover:text-[#B71C1C] font-semibold text-[14.5px] cursor-pointer disabled:opacity-50"
+                    >
+                      Dọn ngay ({formatStorageSize(storageAudit.orphanBytes)}) →
+                    </button>
+                  )}
                 </div>
               </div>
 

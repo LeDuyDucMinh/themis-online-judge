@@ -439,5 +439,61 @@ export function resolveProblemByRef(
   return problems.find((p) => (p.code || '').trim().toUpperCase() === upperRef);
 }
 
+export interface StorageFolderFileEntry {
+  name: string;
+  size: number;
+}
+
+/**
+ * Phân loại các file trong thư mục `<problemId>/` của bucket `testcases`:
+ * - Nếu `problemId` không còn trong `activeProblemIds`: toàn bộ file là rác (mồ côi).
+ * - Nếu `problemId` còn tồn tại: giữ toàn bộ file thuộc phiên bản `tests_<timestamp>` mới nhất
+ *   (bảo toàn đầy đủ các gói con `_p1`, `_p2` cùng timestamp) và file không theo mẫu `tests_<digits>`;
+ *   các file có timestamp cũ hơn là phiên bản sót cần dọn.
+ */
+export function classifyProblemStorageFolderFiles(
+  folderProblemId: string,
+  files: StorageFolderFileEntry[],
+  activeProblemIds: Set<string>
+): {
+  activeFiles: StorageFolderFileEntry[];
+  orphanFiles: StorageFolderFileEntry[];
+} {
+  if (!activeProblemIds.has(folderProblemId)) {
+    return { activeFiles: [], orphanFiles: [...files] };
+  }
+
+  let maxVersion = -1;
+  const versionRegex = /^tests_(\d+)/i;
+
+  for (const f of files) {
+    const match = f.name.match(versionRegex);
+    if (match) {
+      const ver = Number(match[1]);
+      if (Number.isFinite(ver) && ver > maxVersion) {
+        maxVersion = ver;
+      }
+    }
+  }
+
+  const activeFiles: StorageFolderFileEntry[] = [];
+  const orphanFiles: StorageFolderFileEntry[] = [];
+
+  for (const f of files) {
+    const match = f.name.match(versionRegex);
+    if (match && maxVersion >= 0) {
+      const ver = Number(match[1]);
+      if (Number.isFinite(ver) && ver < maxVersion) {
+        orphanFiles.push(f);
+        continue;
+      }
+    }
+    activeFiles.push(f);
+  }
+
+  return { activeFiles, orphanFiles };
+}
+
+
 
 

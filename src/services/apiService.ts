@@ -1,5 +1,9 @@
 import type { Problem, TestCase, Submission, Classroom, ClassStudent, StudentUser, Topic, TestResult, AccountRole, HomeBanner, ExamCountdown } from '../types/judge';
-import { normalizeOwnerEmail, normalizeCoTeacherIds } from '../types/judge';
+import {
+  classifyProblemStorageFolderFiles,
+  normalizeOwnerEmail,
+  normalizeCoTeacherIds,
+} from '../types/judge';
 import { idbService } from './db';
 import { storageService, DEFAULT_ADMIN_PASSWORD, type ResourceOwnersMap } from './storageService';
 import { observeCloudTimestamp, observeResponseDateHeader } from '../utils/serverTime';
@@ -2037,6 +2041,182 @@ export const apiService = {
   },
 
   /**
+   * Quét bucket `testcases` trên Supabase Storage để tìm:
+   * - Toàn bộ thư mục `<problemId>/` của các bài đã bị xóa (file mồ côi)
+   * - Các file `tests_<timestamp>` phiên bản cũ còn sót lại của bài đang tồn tại
+   * Luôn lấy danh sách `problems.id` trực tiếp từ DB (phân trang đầy đủ) để tuyệt đối an toàn.
+   */
+  async auditOrphanTestCasesStorage(): Promise<{
+    totalFolders: number;
+    orphanFolders: number;
+    activeFileCount: number;
+    activeBytes: number;
+    orphanFileCount: number;
+    orphanBytes: number;
+    orphanPaths: string[];
+  }> {
+    if (!isSupabaseConfigured()) {
+      throw new Error('Chưa cấu hình Supabase Cloud để kiểm tra File Storage.');
+    }
+
+    const base = ENV.SUPABASE_URL.replace(/\/+$/, '');
+    const bucket = 'testcases';
+    const bearerToken = getActiveAuthToken();
+    const storageHeaders = {
+      apikey: ENV.SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${bearerToken}`,
+      'Content-Type': 'application/json',
+    };
+
+    // 1. Lấy toàn bộ ID bài tập đang tồn tại trên DB (an toàn tuyệt đối: lỗi là dừng ngay)
+    const activeProblemIds = new Set<string>();
+    const PAGE_SIZE = 1000;
+    for (let offset = 0; offset < 50000; offset += PAGE_SIZE) {
+      const probRes = await fetch(
+        `${base}/rest/v1/problems?select=id&limit=${PAGE_SIZE}&offset=${offset}`,
+        { headers: this.getAntiCacheHeaders(), cache: 'no-store' }
+      );
+      if (!probRes.ok) {
+        const txt = await probRes.text().catch(() => '');
+        throw new Error(`Không thể đọc danh sách bài tập từ DB (HTTP ${probRes.status}): ${txt.slice(0, 120)}`);
+      }
+      const rows = await probRes.json();
+      if (!Array.isArray(rows) || rows.length === 0) break;
+      for (const r of rows) {
+        if (r && typeof r.id === 'string' && r.id.trim()) {
+          activeProblemIds.add(r.id.trim());
+        }
+      }
+      if (rows.length < PAGE_SIZE) break;
+    }
+
+    // 2. Liệt kê tất cả thư mục cấp 1 trong bucket `testcases`
+    const folderNames: string[] = [];
+    for (let offset = 0; offset < 50000; offset += PAGE_SIZE) {
+      const listRes = await fetch(`${base}/storage/v1/object/list/${bucket}`, {
+        method: 'POST',
+        headers: storageHeaders,
+        body: JSON.stringify({ prefix: '', limit: PAGE_SIZE, offset }),
+      });
+      if (!listRes.ok) {
+        const txt = await listRes.text().catch(() => '');
+        throw new Error(`Không thể liệt kê bucket "${bucket}" (HTTP ${listRes.status}): ${txt.slice(0, 120)}`);
+      }
+      const items = await listRes.json();
+      if (!Array.isArray(items) || items.length === 0) break;
+      for (const it of items) {
+        const name = typeof it?.name === 'string' ? it.name.trim() : '';
+        if (!name || name === '.emptyFolderPlaceholder') continue;
+        // Thư mục trên Supabase Storage có id === null hoặc metadata === null
+        if (!it.id || it.metadata === null) {
+          folderNames.push(name);
+        }
+      }
+      if (items.length < PAGE_SIZE) break;
+    }
+
+    let orphanFolders = 0;
+    let activeFileCount = 0;
+    let activeBytes = 0;
+    let orphanFileCount = 0;
+    let orphanBytes = 0;
+    const orphanPaths: string[] = [];
+
+    // 3. Quét song song từng lô 6 thư mục
+    const CONCURRENCY = 6;
+    for (let i = 0; i < folderNames.length; i += CONCURRENCY) {
+      const batch = folderNames.slice(i, i + CONCURRENCY);
+      const results = await Promise.all(
+        batch.map(async (folderName) => {
+          const res = await fetch(`${base}/storage/v1/object/list/${bucket}`, {
+            method: 'POST',
+            headers: storageHeaders,
+            body: JSON.stringify({ prefix: `${folderName}/`, limit: 100 }),
+          });
+          if (!res.ok) return { folderName, entries: [] as Array<{ name: string; size: number }> };
+          const items = await res.json().catch(() => []);
+          if (!Array.isArray(items)) return { folderName, entries: [] as Array<{ name: string; size: number }> };
+          const entries = items
+            .filter((it: any) => it?.name && it.name !== '.emptyFolderPlaceholder' && it.id !== null)
+            .map((it: any) => ({
+              name: String(it.name),
+              size: Number(it.metadata?.size || 0),
+            }));
+          return { folderName, entries };
+        })
+      );
+
+      for (const { folderName, entries } of results) {
+        if (entries.length === 0) continue;
+        const { activeFiles, orphanFiles } = classifyProblemStorageFolderFiles(
+          folderName,
+          entries,
+          activeProblemIds
+        );
+        if (!activeProblemIds.has(folderName) && orphanFiles.length > 0) {
+          orphanFolders += 1;
+        }
+        for (const af of activeFiles) {
+          activeFileCount += 1;
+          activeBytes += af.size;
+        }
+        for (const ofile of orphanFiles) {
+          orphanFileCount += 1;
+          orphanBytes += ofile.size;
+          orphanPaths.push(`${folderName}/${ofile.name}`);
+        }
+      }
+    }
+
+    return {
+      totalFolders: folderNames.length,
+      orphanFolders,
+      activeFileCount,
+      activeBytes,
+      orphanFileCount,
+      orphanBytes,
+      orphanPaths,
+    };
+  },
+
+  /**
+   * Xóa danh sách file theo đường dẫn trong bucket `testcases` (chia lô 50 file/lần).
+   */
+  async deleteTestCaseStoragePaths(paths: string[]): Promise<{ deletedCount: number }> {
+    if (!isSupabaseConfigured()) {
+      throw new Error('Chưa cấu hình Supabase Cloud để xóa file Storage.');
+    }
+    const cleanPaths = Array.from(new Set(paths.map((p) => p.trim()).filter(Boolean)));
+    if (cleanPaths.length === 0) return { deletedCount: 0 };
+
+    const base = ENV.SUPABASE_URL.replace(/\/+$/, '');
+    const bucket = 'testcases';
+    const bearerToken = getActiveAuthToken();
+    const CHUNK = 50;
+    let deletedCount = 0;
+
+    for (let i = 0; i < cleanPaths.length; i += CHUNK) {
+      const chunk = cleanPaths.slice(i, i + CHUNK);
+      const res = await fetch(`${base}/storage/v1/object/${bucket}`, {
+        method: 'DELETE',
+        headers: {
+          apikey: ENV.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${bearerToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ prefixes: chunk }),
+      });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`Lỗi xóa file Storage (HTTP ${res.status}): ${txt.slice(0, 150)}`);
+      }
+      deletedCount += chunk.length;
+    }
+
+    return { deletedCount };
+  },
+
+  /**
    * Chuẩn VNOI: Tải 1 gói nén .ZIP lên Supabase Storage (kho 'testcases')
    * kèm thanh tiến trình % thực tế qua XMLHttpRequest. Hỗ trợ tải nhiều gói con (partIndex + skipCleanup).
    */
@@ -3067,7 +3247,10 @@ export const apiService = {
       }
     }
 
-    // Đã xóa thật trên Cloud: ghi "bia mộ" rồi dọn bản sao cục bộ
+    // Đã xóa thật trên Cloud: dọn luôn toàn bộ file .zip bộ test trên Storage, ghi "bia mộ" rồi dọn bản sao cục bộ
+    if (isSupabaseConfigured()) {
+      await this.cleanupOldTestCasesZips(problemId, []);
+    }
     markProblemDeleted(problemId);
     attachmentCache.delete(problemId);
     await idbService.deleteProblem(problemId).catch(() => {});
