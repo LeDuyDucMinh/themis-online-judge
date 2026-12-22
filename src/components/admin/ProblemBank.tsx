@@ -3,6 +3,8 @@ import { useJudge } from '../../context/JudgeContext';
 import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
 import { TopicManager } from './TopicManager';
 import { TeacherExamSetManager } from './TeacherExamSetManager';
+import { BatchZipImportModal } from './BatchZipImportModal';
+import { getDuplicateProblemCodeSet } from '../../types/judge';
 import { getEffectiveTestCount, getProblemAssignedClasses } from '../../utils/teacherMetrics';
 
 export type ProblemBankFilterMode = 'all' | 'missing_tests' | 'unassigned';
@@ -33,6 +35,7 @@ export const ProblemBank: React.FC<ProblemBankProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopicId, setSelectedTopicId] = useState<string>('ALL');
   const [chipFilter, setChipFilter] = useState<ProblemBankFilterMode>(initialFilter);
+  const [isBatchImportOpen, setIsBatchImportOpen] = useState(false);
 
   useEffect(() => {
     setChipFilter(initialFilter);
@@ -61,6 +64,8 @@ export const ProblemBank: React.FC<ProblemBankProps> = ({
     topics.forEach((t) => m.set(t.id, t.name));
     return m;
   }, [topics]);
+
+  const duplicateCodes = useMemo(() => getDuplicateProblemCodeSet(problems), [problems]);
 
   const enrichedProblems = useMemo(() => {
     return problems.map((p) => {
@@ -124,13 +129,22 @@ export const ProblemBank: React.FC<ProblemBankProps> = ({
         </div>
 
         {activeTab !== 'sets' && (
-          <button
-            type="button"
-            onClick={() => onOpenProblemEditor('NEW')}
-            className="px-5 py-2.5 rounded-[8px] bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[14.5px] font-semibold transition-colors cursor-pointer shrink-0"
-          >
-            + Thêm bài mới
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsBatchImportOpen(true)}
+              className="px-4 py-2.5 rounded-[8px] border-[1.5px] border-[#18181B] bg-[#FFFFFF] hover:bg-[#F4F0E8] text-[#18181B] text-[14px] font-semibold transition-colors cursor-pointer"
+            >
+              Nạp test hàng loạt (.zip)
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenProblemEditor('NEW')}
+              className="px-5 py-2.5 rounded-[8px] bg-[#D32F2F] hover:bg-[#B71C1C] text-white text-[14.5px] font-semibold transition-colors cursor-pointer"
+            >
+              + Thêm bài mới
+            </button>
+          </div>
         )}
       </div>
 
@@ -244,9 +258,18 @@ export const ProblemBank: React.FC<ProblemBankProps> = ({
                         <div className="min-w-0">
                           <div
                             className="font-mono font-bold text-[14.5px] text-[#18181B] truncate"
-                            title={problem.code}
+                            title={
+                              duplicateCodes.has((problem.code || '').trim().toUpperCase())
+                                ? `${problem.code} (${topicName})`
+                                : problem.code
+                            }
                           >
                             {problem.code}
+                            {duplicateCodes.has((problem.code || '').trim().toUpperCase()) && (
+                              <span className="font-sans font-normal text-[11.5px] text-[#52525B] ml-1">
+                                ({topicName})
+                              </span>
+                            )}
                           </div>
                           {showSubTitle && (
                             <div className="text-[12px] text-[#52525B] truncate" title={problem.title}>
@@ -322,6 +345,17 @@ export const ProblemBank: React.FC<ProblemBankProps> = ({
         <TeacherExamSetManager
           onOpenProblemEditor={onOpenProblemEditor}
           onBreadcrumbChange={(parts) => onBreadcrumbChange?.(parts)}
+        />
+      )}
+
+      {isBatchImportOpen && (
+        <BatchZipImportModal
+          initialTopicId={
+            selectedTopicId !== 'ALL' && selectedTopicId !== '__NONE__'
+              ? selectedTopicId
+              : undefined
+          }
+          onClose={() => setIsBatchImportOpen(false)}
         />
       )}
     </div>

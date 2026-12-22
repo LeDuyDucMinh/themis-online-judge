@@ -347,20 +347,6 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
     const finalCode = code.trim().toUpperCase().replace(/\s+/g, '_');
     const finalTitle = title.trim() || finalCode;
 
-    // Kiểm tra trùng mã bài tập với các bài tập đã có
-    const duplicate = problems.find(
-      (p) => p.code.trim().toUpperCase() === finalCode && p.id !== problem?.id
-    );
-    if (duplicate) {
-      const dupTopic = duplicate.topicId ? topics.find((t) => t.id === duplicate.topicId) : null;
-      const topicInfo = dupTopic ? ` trong chủ đề "${dupTopic.name}"` : '';
-      const suggestion = suggestedCode || `CD2_${finalCode}`;
-      const msg = `Mã bài tập "${finalCode}" đã tồn tại${topicInfo}. Mỗi bài tập trên hệ thống cần có một mã riêng biệt để tránh nhầm lẫn khi chấm bài. Vui lòng đổi mã khác (gợi ý: ${suggestion}).`;
-      setFormError(msg);
-      showToast('Trùng mã bài tập', msg, 'warning');
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
@@ -421,8 +407,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
       console.error('[ProblemEditorModal] Lỗi lưu bài tập:', err);
       let msg = (err as Error)?.message || 'Không thể lưu bài tập vào cơ sở dữ liệu';
       if (msg.includes('23505') || msg.includes('problems_code_key') || msg.includes('duplicate key')) {
-        const suggestion = suggestedCode || `CD2_${finalCode}`;
-        msg = `Mã bài tập "${finalCode}" đã tồn tại trên hệ thống. Vui lòng đổi sang mã khác (ví dụ: ${suggestion}).`;
+        msg = 'Database Supabase vẫn còn ràng buộc chống trùng mã cũ (problems_code_key). Vui lòng chạy file SQL "supabase-allow-duplicate-problem-codes.sql" trong Supabase SQL Editor để cho phép lưu bài trùng mã.';
       }
       setFormError(msg);
       showToast('Lỗi lưu bài tập', msg, 'error');
@@ -557,8 +542,8 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                     Mã bài (bắt buộc)
                   </label>
                   {duplicateProblem && (
-                    <span className="text-[10px] font-bold text-amber-700 flex items-center gap-1">
-                      <AlertTriangle className="w-3 h-3" /> Trùng mã bài
+                    <span className="text-[10px] font-semibold text-amber-700 flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" /> Có cùng mã ở chủ đề khác
                     </span>
                   )}
                 </div>
@@ -573,7 +558,7 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                   required
                   className={`w-full px-3.5 py-2.5 border rounded-xl text-xs font-medium placeholder:text-[#A1A1AA] focus:outline-none transition-all ${
                     duplicateProblem
-                      ? 'border-amber-500 bg-amber-50/70 text-amber-950 font-bold'
+                      ? 'border-amber-400 bg-amber-50/40 text-[#18181B]'
                       : 'border-[#D4D4D8] bg-white text-[#18181B] focus:border-[#18181B]'
                   }`}
                 />
@@ -582,8 +567,8 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                     <div className="flex items-start gap-1.5 leading-snug">
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                       <span>
-                        Mã <b>{code.trim().toUpperCase()}</b> đã được dùng
-                        {duplicateTopic ? ` ở chủ đề "${duplicateTopic.name}"` : ' cho bài khác'}.
+                        Mã <b>{code.trim().toUpperCase()}</b> cũng đang dùng
+                        {duplicateTopic ? ` ở chủ đề "${duplicateTopic.name}"` : ' cho bài khác'}. Hệ thống vẫn cho lưu bình thường và phân biệt bằng tên chủ đề.
                       </span>
                     </div>
                     {suggestedCode && (

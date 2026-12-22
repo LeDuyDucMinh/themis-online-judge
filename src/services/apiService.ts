@@ -2992,7 +2992,9 @@ export const apiService = {
         if (!res.ok) {
           const errDetail = await res.text();
           if (res.status === 409 || errDetail.includes('problems_code_key') || errDetail.includes('23505')) {
-            throw new Error(`Mã bài tập "${problem.code}" đã tồn tại trên hệ thống. Vui lòng chọn mã khác.`);
+            throw new Error(
+              'Database Supabase vẫn còn ràng buộc chống trùng mã cũ (problems_code_key). Vui lòng chạy file SQL "supabase-allow-duplicate-problem-codes.sql" trong Supabase SQL Editor để cho phép lưu bài trùng mã.'
+            );
           }
           throw new Error(`Lỗi Supabase (${res.status}): ${errDetail.slice(0, 150)}`);
         }

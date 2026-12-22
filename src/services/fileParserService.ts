@@ -1,7 +1,11 @@
 import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
-import type { Problem, TestCase } from '../types/judge';
+import {
+  normalizeProblemCodeFromFilename,
+  type Problem,
+  type TestCase,
+} from '../types/judge';
 
 /**
  * Regex lọc bỏ các file rác và thư mục ẩn hệ điều hành (macOS, Windows, Git, SVN)
@@ -939,5 +943,129 @@ export async function packThemisUploadToZipParts(
     );
     results.push(...parts);
   }
+  return results;
+}
+
+// ==============================================================================
+// NẠP HÀNG LOẠT: 1 THƯ MỤC CHỨA NHIỀU FILE .ZIP (HOẶC NHIỀU THƯ MỤC BÀI CON)
+// ==============================================================================
+
+export interface BatchScannedProblemItem {
+  key: string;
+  sourceName: string;
+  suggestedCode: string;
+  pkg: FastUploadPackage | null;
+  pairCount: number;
+  totalBytes: number;
+  warnings: string[];
+  error?: string;
+}
+
+/**
+ * Quét hàng loạt nhiều file .ZIP (ưu tiên Mode 1) hoặc nhiều thư mục bài con (fallback Mode 2)
+ * mà KHÔNG giải nén nội dung file test ra RAM trình duyệt.
+ */
+export async function inspectBatchTestUpload(
+  files: FileList | File[],
+  totalPoints: number = 10,
+  onProgress?: (done: number, total: number, currentName: string) => void
+): Promise<BatchScannedProblemItem[]> {
+  const fileArray = Array.from(files);
+  const results: BatchScannedProblemItem[] = [];
+
+  // Mode 1: Thu thập các file .zip hợp lệ (bỏ qua file rác hệ điều hành)
+  const zipFiles = fileArray
+    .filter((file) => {
+      const rawPath = (file as unknown as { webkitRelativePath?: string }).webkitRelativePath || file.name;
+      const normalizedPath = rawPath.replace(/\\/g, '/');
+      if (JUNK_PATH_REGEX.test(normalizedPath)) return false;
+      if (JUNK_FILENAME_REGEX.test(file.name)) return false;
+      return /\.zip$/i.test(file.name);
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+  if (zipFiles.length > 0) {
+    for (let i = 0; i < zipFiles.length; i++) {
+      const file = zipFiles[i];
+      const suggestedCode = normalizeProblemCodeFromFilename(file.name) || `BAI_${i + 1}`;
+      onProgress?.(i + 1, zipFiles.length, file.name);
+      try {
+        const pkg = await inspectThemisZipForUpload(file, totalPoints);
+        results.push({
+          key: `zip_${i}_${file.name}_${file.size}`,
+          sourceName: file.name,
+          suggestedCode,
+          pkg,
+          pairCount: pkg.pairs.length,
+          totalBytes: pkg.totalBytes,
+          warnings: pkg.warnings,
+        });
+      } catch (err: unknown) {
+        results.push({
+          key: `zip_${i}_${file.name}_${file.size}`,
+          sourceName: file.name,
+          suggestedCode,
+          pkg: null,
+          pairCount: 0,
+          totalBytes: file.size || 0,
+          warnings: [],
+          error: (err as Error)?.message || 'Không thể đọc file .ZIP',
+        });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    return results;
+  }
+
+  // Mode 2 (fallback): Quét thư mục chứa nhiều thư mục bài con (RootFolder/SubFolder/...)
+  const groups = new Map<string, File[]>();
+  for (const file of fileArray) {
+    const rawPath = (file as unknown as { webkitRelativePath?: string }).webkitRelativePath || '';
+    const normalizedPath = rawPath.replace(/\\/g, '/');
+    if (!normalizedPath || isJunkOrSystemFile(normalizedPath, file.name)) continue;
+    const parts = normalizedPath.split('/').filter(Boolean);
+    if (parts.length < 3) continue; // Cần ít nhất RootFolder/SubFolder/file
+    const subFolder = parts[1].trim();
+    if (!subFolder) continue;
+    const list = groups.get(subFolder) || [];
+    list.push(file);
+    groups.set(subFolder, list);
+  }
+
+  const folderNames = Array.from(groups.keys()).sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+  );
+
+  for (let i = 0; i < folderNames.length; i++) {
+    const folderName = folderNames[i];
+    const groupFiles = groups.get(folderName) || [];
+    const suggestedCode = normalizeProblemCodeFromFilename(folderName) || `BAI_${i + 1}`;
+    onProgress?.(i + 1, folderNames.length, folderName);
+    try {
+      const pkg = inspectThemisFilesForUpload(groupFiles, totalPoints);
+      results.push({
+        key: `dir_${i}_${folderName}`,
+        sourceName: folderName,
+        suggestedCode,
+        pkg,
+        pairCount: pkg.pairs.length,
+        totalBytes: pkg.totalBytes,
+        warnings: pkg.warnings,
+      });
+    } catch (err: unknown) {
+      results.push({
+        key: `dir_${i}_${folderName}`,
+        sourceName: folderName,
+        suggestedCode,
+        pkg: null,
+        pairCount: 0,
+        totalBytes: groupFiles.reduce((s, f) => s + (f.size || 0), 0),
+        warnings: [],
+        error: (err as Error)?.message || 'Không thể ghép cặp file test trong thư mục con',
+      });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
   return results;
 }

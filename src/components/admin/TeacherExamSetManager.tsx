@@ -2,6 +2,11 @@ import React, { useState, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
 import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
 import type { ExamSet, ExamPaper } from '../../types/unified';
+import {
+  formatProblemDisplayCode,
+  getDuplicateProblemCodeSet,
+  resolveProblemByRef,
+} from '../../types/judge';
 import { getEffectiveTestCount } from '../../utils/teacherMetrics';
 import { PaymentConfigModal } from './PaymentConfigModal';
 import { X, ArrowLeft, Plus, QrCode } from 'lucide-react';
@@ -96,16 +101,31 @@ export const TeacherExamSetManager: React.FC<TeacherExamSetManagerProps> = ({
     }
   };
 
+  const duplicateCodes = useMemo(() => getDuplicateProblemCodeSet(problems), [problems]);
+
   const problemCatalog = useMemo(() => {
     const map = new Map<
       string,
-      { id: string; code: string; title: string; difficulty: string; topicId: string; testCount: number }
+      {
+        id: string;
+        code: string;
+        displayCode: string;
+        topicName: string;
+        title: string;
+        difficulty: string;
+        topicId: string;
+        testCount: number;
+      }
     >();
+    const topicNameMap = new Map(topics.map((t) => [t.id, t.name]));
     problems.forEach((p) => {
       const tc = getEffectiveTestCount(p, problemTestCounts);
-      map.set(p.code.toUpperCase(), {
+      const displayCode = formatProblemDisplayCode(p, topics, { duplicateCodes });
+      map.set(p.id, {
         id: p.id,
         code: p.code,
+        displayCode,
+        topicName: p.topicId ? topicNameMap.get(p.topicId) || 'Chưa gắn chủ đề' : 'Chưa gắn chủ đề',
         title: p.title || p.code,
         difficulty: p.difficulty || 'Trung bình',
         topicId: p.topicId || '',
@@ -115,11 +135,16 @@ export const TeacherExamSetManager: React.FC<TeacherExamSetManagerProps> = ({
     examSets.forEach((es) => {
       es.papers.forEach((pa) => {
         (pa.fallbackProblems || []).forEach((fp) => {
-          const key = fp.code.toUpperCase();
-          if (!map.has(key)) {
-            map.set(key, {
+          const existsById = map.has(fp.id);
+          const existsByCode = Array.from(map.values()).some(
+            (x) => x.code.toUpperCase() === fp.code.toUpperCase()
+          );
+          if (!existsById && !existsByCode) {
+            map.set(fp.id, {
               id: fp.id,
               code: fp.code,
+              displayCode: fp.code,
+              topicName: '',
               title: fp.title,
               difficulty: fp.difficulty,
               topicId: '',
@@ -130,7 +155,15 @@ export const TeacherExamSetManager: React.FC<TeacherExamSetManagerProps> = ({
       });
     });
     return Array.from(map.values());
-  }, [problems, problemTestCounts, examSets]);
+  }, [problems, topics, duplicateCodes, problemTestCounts, examSets]);
+
+  const getRefDisplayCode = (ref: string): string => {
+    const resolved = resolveProblemByRef(ref, problems);
+    if (resolved) {
+      return formatProblemDisplayCode(resolved, topics, { duplicateCodes });
+    }
+    return ref;
+  };
 
   const formatDateVN = (iso: string) => {
     try {
@@ -166,7 +199,11 @@ export const TeacherExamSetManager: React.FC<TeacherExamSetManagerProps> = ({
   const handleOpenPicker = (es: ExamSet, paper: ExamPaper) => {
     setPickerSearch('');
     setPickerTopicId('ALL');
-    setPickerSelectedCodes([...paper.problemIds]);
+    const normalizedRefs = paper.problemIds.map((ref) => {
+      const resolved = resolveProblemByRef(ref, problems);
+      return resolved ? resolved.id : ref;
+    });
+    setPickerSelectedCodes(Array.from(new Set(normalizedRefs)));
     goView({ mode: 'pick_problems', examSetId: es.id, paperId: paper.id });
   };
 
@@ -512,7 +549,7 @@ export const TeacherExamSetManager: React.FC<TeacherExamSetManagerProps> = ({
 
             <div className="overflow-x-auto">
               <div className="min-w-[520px]">
-                <div className="border-t-2 border-[#18181B] py-2.5 grid grid-cols-[28px_115px_1fr_95px_100px] gap-3 text-[13px] text-[#52525B]">
+                <div className="border-t-2 border-[#18181B] py-2.5 grid grid-cols-[28px_minmax(130px,1.1fr)_1fr_95px_90px] gap-3 text-[13px] text-[#52525B]">
                   <span />
                   <span>Mã bài</span>
                   <span>Tên bài</span>
@@ -522,20 +559,22 @@ export const TeacherExamSetManager: React.FC<TeacherExamSetManagerProps> = ({
 
                 <div className="border-b border-[#D4D4D8] divide-y divide-[#D4D4D8]">
                   {filteredCatalog.map((item) => {
-                    const checked = pickerSelectedCodes.includes(item.code);
+                    const checked = pickerSelectedCodes.includes(item.id);
                     return (
                       <label
-                        key={item.code}
-                        className={`py-3 px-2 -mx-2 rounded-[6px] grid grid-cols-[28px_115px_1fr_95px_100px] gap-3 items-center text-[13.5px] cursor-pointer ${
+                        key={item.id}
+                        className={`py-3 px-2 -mx-2 rounded-[6px] grid grid-cols-[28px_minmax(130px,1.1fr)_1fr_95px_90px] gap-3 items-center text-[13.5px] cursor-pointer ${
                           checked ? 'bg-[#FDECEC]' : 'fj-row-hover'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
-                          onChange={() => toggleCode(item.code)}
+                          onChange={() => toggleCode(item.id)}
                         />
-                        <b className="font-mono text-[#18181B] truncate">{item.code}</b>
+                        <b className="font-mono text-[#18181B] truncate" title={item.displayCode}>
+                          {item.displayCode}
+                        </b>
                         <span className="truncate text-[#18181B]">{item.title}</span>
                         <span className="text-[#52525B]">{item.difficulty}</span>
                         <div className="text-right">
@@ -566,10 +605,10 @@ export const TeacherExamSetManager: React.FC<TeacherExamSetManagerProps> = ({
             ) : (
               <div className="border-y border-[#D4D4D8] divide-y divide-[#D4D4D8]">
                 {pickerSelectedCodes.map((code, idx) => (
-                  <div key={code} className="py-2.5 flex justify-between items-center text-[13.5px]">
-                    <span>
+                  <div key={code} className="py-2.5 flex justify-between items-center text-[13.5px] gap-2">
+                    <span className="truncate" title={getRefDisplayCode(code)}>
                       <span className="text-[#52525B] font-mono mr-2">{idx + 1}.</span>
-                      <b className="font-mono">{code}</b>
+                      <b className="font-mono">{getRefDisplayCode(code)}</b>
                     </span>
                     <span className="flex items-center gap-2 text-[#52525B] text-[12.5px]">
                       <button
@@ -835,10 +874,11 @@ export const TeacherExamSetManager: React.FC<TeacherExamSetManagerProps> = ({
                 <div className="border-b border-[#D4D4D8] divide-y divide-[#D4D4D8]">
                   {activeSet.papers.map((paper, idx) => {
                     const isEmpty = paper.problemIds.length === 0;
+                    const displayCodes = paper.problemIds.map((ref) => getRefDisplayCode(ref));
                     const previewCodes =
-                      paper.problemIds.length <= 3
-                        ? paper.problemIds.join(', ')
-                        : `${paper.problemIds.slice(0, 2).join(', ')}, +${paper.problemIds.length - 2}`;
+                      displayCodes.length <= 3
+                        ? displayCodes.join(', ')
+                        : `${displayCodes.slice(0, 2).join(', ')}, +${displayCodes.length - 2}`;
 
                     return (
                       <div

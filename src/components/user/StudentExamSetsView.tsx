@@ -1,7 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useJudge } from '../../context/JudgeContext';
 import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
-import type { Problem } from '../../types/judge';
+import {
+  formatProblemDisplayCode,
+  getDuplicateProblemCodeSet,
+  resolveProblemByRef,
+  type Problem,
+} from '../../types/judge';
 import type { ExamPaper, ExamSet } from '../../types/unified';
 import { PaymentQrCard, PaymentQrLightbox, buildTransferNote } from '../common/PaymentQrCard';
 import { ArrowLeft, Check, Clock, Lock, Plus, QrCode } from 'lucide-react';
@@ -19,7 +24,8 @@ export const StudentExamSetsView: React.FC<StudentExamSetsViewProps> = ({
   onSelectProblem,
   onOpenJoinCodeModal,
 }) => {
-  const { studentClasses, problems, submissions, currentStudent, showToast } = useJudge();
+  const { studentClasses, topics, problems, submissions, currentStudent, showToast } = useJudge();
+  const duplicateCodes = useMemo(() => getDuplicateProblemCodeSet(problems), [problems]);
   const {
     examSets,
     unlockedExamSetIds,
@@ -112,13 +118,19 @@ export const StudentExamSetsView: React.FC<StudentExamSetsViewProps> = ({
 
   const getCodeScoreInfo = (code: string, paper: ExamPaper) => {
     const cleanCode = code.toUpperCase();
-    const realProb = problems.find((p) => p.code.toUpperCase() === cleanCode || p.id === code);
-    const fallback = (paper.fallbackProblems || []).find((f) => f.code.toUpperCase() === cleanCode);
+    const realProb = resolveProblemByRef(code, problems);
+    const fallback = (paper.fallbackProblems || []).find((f) => f.code.toUpperCase() === cleanCode || f.id === code);
     const maxPts = realProb?.totalPoints || fallback?.totalPoints || 10;
+    const displayCode = realProb
+      ? formatProblemDisplayCode(realProb, topics, { duplicateCodes })
+      : fallback?.code || code;
 
     if (realProb) {
       const mySubs = submissions.filter((s) => {
-        if (s.problemId !== realProb.id && s.problemCode?.toUpperCase() !== cleanCode) return false;
+        const matchProb = s.problemId
+          ? s.problemId === realProb.id
+          : s.problemCode?.toUpperCase() === cleanCode;
+        if (!matchProb) return false;
         if (!currentStudent) return true;
         const sid = currentStudent.id.toLowerCase();
         const suser = currentStudent.username.toLowerCase();
@@ -133,7 +145,7 @@ export const StudentExamSetsView: React.FC<StudentExamSetsViewProps> = ({
         const best = Math.max(...mySubs.map((s) => Number(s.totalPointsEarned) || 0));
         const hasAc = mySubs.some((s) => s.overallVerdict === 'AC') || best >= maxPts;
         return {
-          code: realProb.code,
+          code: displayCode,
           title: realProb.title || realProb.code,
           earned: Math.round(best * 100) / 100,
           max: maxPts,
@@ -145,7 +157,7 @@ export const StudentExamSetsView: React.FC<StudentExamSetsViewProps> = ({
     }
 
     return {
-      code: realProb?.code || fallback?.code || code,
+      code: displayCode,
       title: realProb?.title || fallback?.title || code,
       earned: 0,
       max: maxPts,

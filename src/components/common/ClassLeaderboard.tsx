@@ -1,7 +1,11 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
 import { apiService } from '../../services/apiService';
-import { isProblemInClass } from '../../types/judge';
+import {
+  formatProblemDisplayCode,
+  getDuplicateProblemCodeSet,
+  isProblemInClass,
+} from '../../types/judge';
 import { Trophy, Medal, CheckCircle2, Sparkles } from 'lucide-react';
 
 interface ClassLeaderboardProps {
@@ -107,14 +111,19 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
   const leaderboardEntries = useMemo<LeaderboardEntry[]>(() => {
     if (!classId) return [];
 
-    // 1. Tạo bản đồ tra cứu bài tập để chuẩn hóa problem_id (chống trùng lặp tuyệt đối)
-    const problemCanonicalMap = new Map<string, { id: string; code: string }>();
+    // 1. Tạo bản đồ tra cứu bài tập để chuẩn hóa problem_id (ưu tiên id trước code, phân biệt bài trùng mã qua tên chủ đề)
+    const duplicateCodes = getDuplicateProblemCodeSet(problems);
+    const problemByIdMap = new Map<string, { id: string; code: string }>();
+    const problemByCodeMap = new Map<string, { id: string; code: string }>();
     problems.forEach((p) => {
       const pid = (p.id || '').trim().toLowerCase();
       const pcode = (p.code || '').trim().toLowerCase();
-      const info = { id: p.id, code: p.code || p.id };
-      if (pid) problemCanonicalMap.set(pid, info);
-      if (pcode) problemCanonicalMap.set(pcode, info);
+      const info = {
+        id: p.id,
+        code: formatProblemDisplayCode(p, topics, { duplicateCodes }) || p.id,
+      };
+      if (pid) problemByIdMap.set(pid, info);
+      if (pcode && !problemByCodeMap.has(pcode)) problemByCodeMap.set(pcode, info);
     });
 
     // 2. Tạo bản đồ học sinh của lớp & hệ thống để chuẩn hóa định danh học sinh (Group By ID học sinh)
@@ -251,8 +260,7 @@ export const ClassLeaderboard: React.FC<ClassLeaderboardProps> = ({
       const rawPid = (sub.problemId || '').trim().toLowerCase();
       const rawPcode = (sub.problemCode || '').trim().toLowerCase();
       const canonicalProb =
-        (rawPid && problemCanonicalMap.get(rawPid)) ||
-        (rawPcode && problemCanonicalMap.get(rawPcode)) || {
+        (rawPid ? problemByIdMap.get(rawPid) : problemByCodeMap.get(rawPcode)) || {
           id: rawPid || rawPcode,
           code: (sub.problemCode || sub.problemId || '').toUpperCase(),
         };

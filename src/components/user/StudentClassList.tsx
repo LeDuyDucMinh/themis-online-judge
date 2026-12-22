@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useJudge } from '../../context/JudgeContext';
 import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
 import type { Classroom, HomeBanner, Problem } from '../../types/judge';
-import { isProblemInClass } from '../../types/judge';
+import { isProblemInClass, resolveProblemByRef } from '../../types/judge';
 import { ChevronLeft, ChevronRight, KeyRound, Pause, Play, Plus, QrCode } from 'lucide-react';
 import { PaymentQrLightbox, buildTransferNote } from '../common/PaymentQrCard';
 import {
@@ -294,9 +294,9 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
 
       for (const code of paper.problemIds) {
         const cleanCode = code.toUpperCase();
-        const realProb = problems.find((p) => p.code.toUpperCase() === cleanCode || p.id === code);
+        const realProb = resolveProblemByRef(code, problems);
         const fallback = (paper.fallbackProblems || []).find(
-          (f) => f.code.toUpperCase() === cleanCode
+          (f) => f.code.toUpperCase() === cleanCode || f.id === code
         );
         const maxPts = realProb?.totalPoints || fallback?.totalPoints || 10;
         paperMax += maxPts;
@@ -307,7 +307,10 @@ export const StudentClassList: React.FC<StudentClassListProps> = ({
 
         if (realProb) {
           const mySubs = submissions.filter((s) => {
-            if (s.problemId !== realProb.id && s.problemCode?.toUpperCase() !== cleanCode) {
+            const matchProb = s.problemId
+              ? s.problemId === realProb.id
+              : s.problemCode?.toUpperCase() === cleanCode;
+            if (!matchProb) {
               return false;
             }
             if (!currentStudent) return true;

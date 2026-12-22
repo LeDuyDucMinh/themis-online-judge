@@ -18,6 +18,10 @@ import {
 import {
   isTopicAssignedToClass,
   mergeTeacherTopicClassIds,
+  normalizeProblemCodeFromFilename,
+  getDuplicateProblemCodeSet,
+  formatProblemDisplayCode,
+  resolveProblemByRef,
   type Problem,
   type Submission,
   normalizeCoTeacherIds,
@@ -1312,6 +1316,63 @@ OUTPUT:
     });
     assert.ok(txt.includes('Học đều (3/3 buổi/tuần)'));
     assert.ok(txt.includes('9/36 bài đạt AC'));
+  });
+
+  await runTest('Ma bai trung nhau: normalizeProblemCodeFromFilename chuan hoa ten file zip', () => {
+    assert.equal(normalizeProblemCodeFromFilename('tong 2 so.zip'), 'TONG_2_SO');
+    assert.equal(normalizeProblemCodeFromFilename('ANDANH.ZIP'), 'ANDANH');
+    assert.equal(normalizeProblemCodeFromFilename('  bai 01  '), 'BAI_01');
+  });
+
+  await runTest('Ma bai trung nhau: getDuplicateProblemCodeSet & formatProblemDisplayCode', () => {
+    const sampleTopics: Topic[] = [
+      { id: 't1', name: 'CĐ1 : SNT', classId: 'c1', description: '', order: 1 },
+      { id: 't2', name: 'DANG BAI SAP XEP', classId: 'c1', description: '', order: 2 },
+    ];
+    const sampleProblems: Problem[] = [
+      createMockProblem({ id: 'p1', code: 'TONG', title: 'Tổng 1', topicId: 't1' }),
+      createMockProblem({ id: 'p2', code: 'TONG', title: 'Tổng 2', topicId: 't2' }),
+      createMockProblem({ id: 'p3', code: 'UNIQUE', title: 'Duy nhất', topicId: 't1' }),
+      createMockProblem({ id: 'p4', code: 'ANDANH', title: 'Ẩn danh 1', topicId: 't2' }),
+      createMockProblem({ id: 'p5', code: 'andanh', title: 'Ẩn danh 2', topicId: '' }),
+    ];
+
+    const dupes = getDuplicateProblemCodeSet(sampleProblems);
+    assert.equal(dupes.has('TONG'), true);
+    assert.equal(dupes.has('ANDANH'), true);
+    assert.equal(dupes.has('UNIQUE'), false);
+
+    assert.equal(
+      formatProblemDisplayCode(sampleProblems[0], sampleTopics, { duplicateCodes: dupes }),
+      'TONG (CĐ1 : SNT)'
+    );
+    assert.equal(
+      formatProblemDisplayCode(sampleProblems[1], sampleTopics, { duplicateCodes: dupes }),
+      'TONG (DANG BAI SAP XEP)'
+    );
+    assert.equal(
+      formatProblemDisplayCode(sampleProblems[2], sampleTopics, { duplicateCodes: dupes }),
+      'UNIQUE'
+    );
+    assert.equal(
+      formatProblemDisplayCode(sampleProblems[4], sampleTopics, { duplicateCodes: dupes }),
+      'andanh (Chưa gắn chủ đề)'
+    );
+    assert.equal(
+      formatProblemDisplayCode(sampleProblems[2], sampleTopics, { alwaysShowTopic: true }),
+      'UNIQUE (CĐ1 : SNT)'
+    );
+  });
+
+  await runTest('Ma bai trung nhau: resolveProblemByRef uu tien ID truoc code', () => {
+    const sampleProblems: Problem[] = [
+      createMockProblem({ id: 'p1', code: 'TONG', title: 'Tổng 1', topicId: 't1' }),
+      createMockProblem({ id: 'p2', code: 'TONG', title: 'Tổng 2', topicId: 't2' }),
+    ];
+    assert.equal(resolveProblemByRef('p2', sampleProblems)?.id, 'p2');
+    assert.equal(resolveProblemByRef('TONG', sampleProblems)?.id, 'p1');
+    assert.equal(resolveProblemByRef('tong', sampleProblems)?.id, 'p1');
+    assert.equal(resolveProblemByRef('KHONG_CO', sampleProblems), undefined);
   });
 
   console.log('\n====================================================');

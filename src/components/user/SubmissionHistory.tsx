@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
-import { isProblemInClass, type Submission, type StudentUser, type Problem } from '../../types/judge';
+import {
+  formatProblemDisplayCode,
+  getDuplicateProblemCodeSet,
+  isProblemInClass,
+  type Submission,
+  type StudentUser,
+  type Problem,
+} from '../../types/judge';
 import {
   Code2,
   X,
@@ -185,7 +192,9 @@ export const SubmissionHistory: React.FC = () => {
       }
 
       list = list.filter((sub) => {
-        const prob = problems.find((p) => p.id === sub.problemId || (p.code && p.code === sub.problemCode));
+        const prob = sub.problemId
+          ? problems.find((p) => p.id === sub.problemId)
+          : problems.find((p) => p.code && p.code === sub.problemCode);
         const isProbInSelectedClass = prob ? isProblemInClass(prob, selectedClassId, topics) : false;
         const matchesClass = sub.classId === selectedClassId || isProbInSelectedClass || (!sub.classId && selectedClassId === 'class_default_faminh');
         if (!matchesClass) return false;
@@ -303,7 +312,9 @@ export const SubmissionHistory: React.FC = () => {
   // để dù sau này học sinh có thử nghiệm nộp bài bị sai/điểm thấp hơn thì vẫn giữ trạng thái Full AC
   const getStudentProblemBest = (student: StudentUser, prob: Problem): { bestSub: Submission | null; isFull: boolean } => {
     const studentSubs = submissions.filter((s) => {
-      const matchProb = s.problemId === prob.id || (prob.code && s.problemCode && s.problemCode === prob.code);
+      const matchProb = s.problemId
+        ? s.problemId === prob.id
+        : Boolean(prob.code && s.problemCode && s.problemCode === prob.code);
       if (!matchProb) return false;
       const subUser = (s.userId || '').trim().toLowerCase();
       const subName = (s.userName || '').trim().toLowerCase();
@@ -409,11 +420,24 @@ export const SubmissionHistory: React.FC = () => {
     return matchedStudent?.fullName || sub.userName || 'Học sinh';
   };
 
+  const duplicateCodes = useMemo(() => getDuplicateProblemCodeSet(problems), [problems]);
+  const getSubDisplayCode = (sub: Submission): string => {
+    const matched = sub.problemId
+      ? problems.find((p) => p.id === sub.problemId)
+      : problems.find((p) => p.code && p.code === sub.problemCode);
+    if (matched) {
+      return formatProblemDisplayCode(matched, topics, { duplicateCodes });
+    }
+    return sub.problemCode || sub.problemTitle || 'CODE';
+  };
+
   // Lấy thông tin bài tập và chủ đề tương ứng của bài nộp đang chọn
   const activeProblem = selectedSub ? problems.find((p) => p.id === selectedSub.problemId) : null;
   const activeTopic = activeProblem ? topics.find((t) => t.id === activeProblem.topicId) : null;
   const displayTitle = activeProblem?.title || selectedSub?.problemTitle || 'Bài tập';
-  const displayCode = activeProblem?.code || selectedSub?.problemCode || 'CODE';
+  const displayCode = activeProblem
+    ? formatProblemDisplayCode(activeProblem, topics, { duplicateCodes })
+    : selectedSub?.problemCode || 'CODE';
 
   // Lắng nghe phím ESC để đóng modal chi tiết
   useEffect(() => {
@@ -774,8 +798,11 @@ export const SubmissionHistory: React.FC = () => {
                           <div className="font-mono text-[#52525B]">
                             {formatTimeOnly(sub.submittedAt)}
                           </div>
-                          <div className="font-mono font-bold text-[#18181B] truncate" title={sub.problemCode || sub.problemTitle}>
-                            {sub.problemCode || sub.problemTitle}
+                          <div
+                            className="font-mono font-bold text-[#18181B] truncate"
+                            title={getSubDisplayCode(sub)}
+                          >
+                            {getSubDisplayCode(sub)}
                           </div>
                           <div className="font-mono text-[#52525B]">
                             {formatLanguageShort(sub.language)}
@@ -953,7 +980,7 @@ export const SubmissionHistory: React.FC = () => {
                         </td>
                         <td className="py-3.5 px-4">
                           <span className="font-bold font-mono text-[#18181B]">
-                            [{sub.problemCode}]
+                            [{getSubDisplayCode(sub)}]
                           </span>{' '}
                           <span className="text-[#18181B] font-medium">
                             {sub.problemTitle}
@@ -1095,7 +1122,7 @@ export const SubmissionHistory: React.FC = () => {
                           className="py-3 px-3 text-center min-w-[100px]"
                         >
                           <div className="font-mono font-bold text-[#18181B] tracking-tight">
-                            {prob.code}
+                            {formatProblemDisplayCode(prob, topics, { duplicateCodes })}
                           </div>
                           <div className="text-[11px] text-[#52525B] font-normal mt-0.5">
                             {prob.totalPoints || 10} điểm

@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
-import type { HomeBanner, BannerLinkType } from '../../types/judge';
+import {
+  formatProblemDisplayCode,
+  getDuplicateProblemCodeSet,
+  type HomeBanner,
+  type BannerLinkType,
+} from '../../types/judge';
 import { Loader2 } from 'lucide-react';
 
 const MAX_BANNER_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -99,6 +104,7 @@ export const BannerManager: React.FC = () => {
     homeBanners,
     saveHomeBanners,
     classes,
+    topics,
     problems,
     showToast,
     openConfirmModal,
@@ -171,11 +177,16 @@ export const BannerManager: React.FC = () => {
     return m;
   }, [classes]);
 
+  const duplicateCodes = useMemo(() => getDuplicateProblemCodeSet(problems), [problems]);
+
   const problemMap = useMemo(() => {
     const m = new Map<string, string>();
-    problems.forEach((p) => m.set(p.id, `[${p.code}] ${p.title}`));
+    problems.forEach((p) => {
+      const displayCode = formatProblemDisplayCode(p, topics, { duplicateCodes });
+      m.set(p.id, `[${displayCode}] ${p.title}`);
+    });
     return m;
-  }, [problems]);
+  }, [problems, topics, duplicateCodes]);
 
   const getLinkSummary = (b: HomeBanner): string => {
     if (b.linkType === 'internal') {
@@ -758,11 +769,14 @@ export const BannerManager: React.FC = () => {
                     )}
                     {problems.length > 0 && (
                       <optgroup label="Đề bài cụ thể">
-                        {problems.map((p) => (
-                          <option key={p.id} value={`problem:${p.id}`}>
-                            [{p.code}] {p.title}
-                          </option>
-                        ))}
+                        {problems.map((p) => {
+                          const displayCode = formatProblemDisplayCode(p, topics, { duplicateCodes });
+                          return (
+                            <option key={p.id} value={`problem:${p.id}`}>
+                              [{displayCode}] {p.title}
+                            </option>
+                          );
+                        })}
                       </optgroup>
                     )}
                   </select>

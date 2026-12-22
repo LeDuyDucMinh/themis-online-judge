@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
 import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
-import { isProblemInClass, type Submission } from '../../types/judge';
+import {
+  formatProblemDisplayCode,
+  getDuplicateProblemCodeSet,
+  isProblemInClass,
+  type Submission,
+} from '../../types/judge';
 import { apiService } from '../../services/apiService';
 import { computeExamState, sortExamCountdowns } from '../common/ExamCountdownCard';
 import { ThemisGradingTable } from '../user/ThemisGradingTable';
@@ -233,6 +238,18 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
     );
   };
 
+  const duplicateCodes = useMemo(() => getDuplicateProblemCodeSet(problems), [problems]);
+
+  const getSubDisplayCode = (sub: Submission): string => {
+    const matched = sub.problemId
+      ? problems.find((p) => p.id === sub.problemId)
+      : problems.find((p) => p.code && p.code === sub.problemCode);
+    if (matched) {
+      return formatProblemDisplayCode(matched, topics, { duplicateCodes });
+    }
+    return sub.problemCode;
+  };
+
   return (
     <div
       className="banner-editorial-page w-full text-[#18181B] animate-in fade-in duration-150"
@@ -400,11 +417,19 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
                 <span>
                   {missingTestProblems.length === 1 ? (
                     <>
-                      Bài <b className="font-mono">{missingTestProblems[0].code}</b> chưa có test nên học sinh chưa làm được
+                      Bài{' '}
+                      <b className="font-mono">
+                        {formatProblemDisplayCode(missingTestProblems[0], topics, { duplicateCodes })}
+                      </b>{' '}
+                      chưa có test nên học sinh chưa làm được
                     </>
                   ) : (
                     <>
-                      Bài <b className="font-mono">{missingTestProblems[0].code}</b> và{' '}
+                      Bài{' '}
+                      <b className="font-mono">
+                        {formatProblemDisplayCode(missingTestProblems[0], topics, { duplicateCodes })}
+                      </b>{' '}
+                      và{' '}
                       {missingTestProblems.length - 1} bài khác chưa có test nên học sinh chưa làm được
                     </>
                   )}
@@ -510,7 +535,7 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
                         {sub.userName || 'Học sinh'}
                       </span>
                       <span className="font-mono text-[13.5px] text-[#3F3F46] truncate">
-                        {sub.problemCode}
+                        {getSubDisplayCode(sub)}
                       </span>
                       <div>{renderVerdictCell(sub)}</div>
                     </button>
@@ -708,7 +733,8 @@ export const TeacherOverview: React.FC<TeacherOverviewProps> = ({
             <div className="px-6 py-4 border-b border-[#D4D4D8] flex items-center justify-between gap-4 shrink-0">
               <div className="min-w-0">
                 <div className="font-bold text-[17px] text-[#18181B] truncate">
-                  {selectedSub.userName} · <span className="font-mono">{selectedSub.problemCode}</span>
+                  {selectedSub.userName} ·{' '}
+                  <span className="font-mono">{getSubDisplayCode(selectedSub)}</span>
                 </div>
                 <div className="text-[13px] text-[#52525B] mt-0.5">
                   {formatShortSubmissionTime(selectedSub.submittedAt)} · Điểm:{' '}

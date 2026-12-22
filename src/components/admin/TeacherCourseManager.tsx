@@ -2,6 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
 import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
 import {
+  formatProblemDisplayCode,
+  getDuplicateProblemCodeSet,
+} from '../../types/judge';
+import {
   buildWeeklyZaloReport,
   isLiveAccessActive,
   parseCleanVideoSource,
@@ -183,6 +187,7 @@ export const TeacherCourseManager: React.FC<TeacherCourseManagerProps> = ({
   const {
     isSuperAdmin,
     adminEmail,
+    topics,
     problems,
     allStudents,
     showToast,
@@ -349,6 +354,8 @@ export const TeacherCourseManager: React.FC<TeacherCourseManagerProps> = ({
     for (const p of problems) m.set(p.id, p);
     return m;
   }, [problems]);
+
+  const duplicateCodes = useMemo(() => getDuplicateProblemCodeSet(problems), [problems]);
 
   const allCourseProblemIds = useMemo(() => {
     if (!draft) return [];
@@ -1340,7 +1347,9 @@ export const TeacherCourseManager: React.FC<TeacherCourseManagerProps> = ({
                                   >
                                     <div className="flex items-center gap-2 min-w-0">
                                       <span className="font-mono font-bold text-[#1F1D1A]">
-                                        {prob?.code || pid}
+                                        {prob
+                                          ? formatProblemDisplayCode(prob, topics, { duplicateCodes })
+                                          : pid}
                                       </span>
                                       <span className="text-[#6B655C] truncate">
                                         {prob?.title || 'Không tìm thấy trong kho bài'}
@@ -1821,7 +1830,9 @@ export const TeacherCourseManager: React.FC<TeacherCourseManagerProps> = ({
                     className="px-5 py-3 flex items-center justify-between gap-3 text-[13.5px] hover:bg-[#F4F0E8]"
                   >
                     <div className="min-w-0">
-                      <span className="font-mono font-bold text-[#1F1D1A]">{prob.code}</span>
+                      <span className="font-mono font-bold text-[#1F1D1A]">
+                        {formatProblemDisplayCode(prob, topics, { duplicateCodes })}
+                      </span>
                       <span className="text-[#6B655C] ml-2">{prob.title}</span>
                     </div>
                     <button

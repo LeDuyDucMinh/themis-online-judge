@@ -209,12 +209,21 @@ export const TeacherProblemWorkspace: React.FC<TeacherProblemWorkspaceProps> = (
     };
   }, [existingProblem?.id]);
 
-  // Phát hiện trùng mã bài
-  const duplicateProblem = useMemo(() => {
+  // Phát hiện các bài khác có cùng mã (vẫn cho lưu, phân biệt bằng tên chủ đề)
+  const sameCodeProblems = useMemo(() => {
     const clean = code.trim().toUpperCase().replace(/\s+/g, '_');
-    if (!clean) return null;
-    return problems.find((p) => p.code.trim().toUpperCase() === clean && p.id !== existingProblem?.id) || null;
+    if (!clean) return [];
+    return problems.filter(
+      (p) => (p.code || '').trim().toUpperCase() === clean && p.id !== existingProblem?.id
+    );
   }, [code, problems, existingProblem?.id]);
+
+  const sameCodeTopicNames = useMemo(() => {
+    return sameCodeProblems.map((p) => {
+      const t = p.topicId ? topics.find((item) => item.id === p.topicId) : null;
+      return t?.name || 'Chưa gắn chủ đề';
+    });
+  }, [sameCodeProblems, topics]);
 
   const currentTopic = useMemo(
     () => topics.find((t) => t.id === topicId) || null,
@@ -516,11 +525,6 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
     const cleanCode = code.trim().toUpperCase().replace(/\s+/g, '_');
     if (!cleanCode) {
       setFormError('Vui lòng nhập Mã bài (VD: ARRZIP, TONG2SO).');
-      scrollToSection('info');
-      return;
-    }
-    if (duplicateProblem) {
-      setFormError(`Mã bài "${cleanCode}" đã tồn tại trên hệ thống. Vui lòng chọn mã khác.`);
       scrollToSection('info');
       return;
     }
@@ -859,9 +863,9 @@ Cho dãy số nguyên $A = (a_1, a_2, \\dots, a_n)$. Hãy tìm...
                     placeholder="VD: ARRZIP, TONG2SO"
                     className="w-full px-3 py-2.5 rounded-[8px] border border-[#D4D4D8] bg-[#FFFFFF] font-mono text-[14.5px] text-[#18181B] focus:outline-none focus:border-[#18181B]"
                   />
-                  {duplicateProblem && (
-                    <p className="text-[12.5px] text-[#D32F2F] mt-1">
-                      Mã bài này đã tồn tại trên hệ thống. Hãy chọn mã khác.
+                  {sameCodeProblems.length > 0 && (
+                    <p className="text-[12.5px] text-[#B35F00] mt-1">
+                      Mã này cũng đang dùng ở: <b>{sameCodeTopicNames.join(', ')}</b>. Hệ thống vẫn cho lưu bình thường và phân biệt bằng tên chủ đề.
                     </p>
                   )}
                 </div>

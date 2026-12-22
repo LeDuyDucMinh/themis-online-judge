@@ -373,4 +373,71 @@ export function mergeTeacherTopicClassIds(
   return merged;
 }
 
+/**
+ * Chuẩn hóa tên file .zip (hoặc tên thư mục) thành mã bài tập.
+ * Ví dụ: "tong 2 so.zip" -> "TONG_2_SO", "ANDANH.ZIP" -> "ANDANH".
+ */
+export function normalizeProblemCodeFromFilename(rawName: string): string {
+  const withoutExt = (rawName || '').trim().replace(/\.zip$/i, '');
+  return withoutExt.trim().toUpperCase().replace(/\s+/g, '_');
+}
+
+/**
+ * Trả về tập hợp các mã bài (đã chuẩn hóa IN HOA) xuất hiện từ 2 bài tập trở lên.
+ */
+export function getDuplicateProblemCodeSet(
+  problems: Array<Pick<Problem, 'code'>>
+): Set<string> {
+  const counts = new Map<string, number>();
+  for (const p of problems) {
+    const key = (p.code || '').trim().toUpperCase();
+    if (!key) continue;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const dupes = new Set<string>();
+  counts.forEach((count, key) => {
+    if (count >= 2) dupes.add(key);
+  });
+  return dupes;
+}
+
+/**
+ * Hiển thị mã bài kèm tên chủ đề nếu mã bài bị trùng (hoặc khi alwaysShowTopic = true).
+ * Ví dụ: "TONG (CĐ1 : SNT)" hoặc "ANDANH (Chưa gắn chủ đề)".
+ */
+export function formatProblemDisplayCode(
+  problem: Pick<Problem, 'code' | 'topicId'>,
+  topics: Array<Pick<Topic, 'id' | 'name'>>,
+  options?: { duplicateCodes?: Set<string>; alwaysShowTopic?: boolean }
+): string {
+  const baseCode = (problem.code || '').trim();
+  const topic = problem.topicId
+    ? topics.find((t) => t.id === problem.topicId)
+    : undefined;
+  const topicName = topic?.name?.trim() || '';
+
+  if (options?.alwaysShowTopic && topicName) {
+    return `${baseCode} (${topicName})`;
+  }
+  if (options?.duplicateCodes?.has(baseCode.toUpperCase())) {
+    return `${baseCode} (${topicName || 'Chưa gắn chủ đề'})`;
+  }
+  return baseCode;
+}
+
+/**
+ * Tìm bài tập ưu tiên theo `id`, chỉ fallback theo `code` cho dữ liệu Bộ đề cũ.
+ */
+export function resolveProblemByRef(
+  ref: string,
+  problems: Problem[]
+): Problem | undefined {
+  if (!ref) return undefined;
+  const byId = problems.find((p) => p.id === ref);
+  if (byId) return byId;
+  const upperRef = ref.trim().toUpperCase();
+  return problems.find((p) => (p.code || '').trim().toUpperCase() === upperRef);
+}
+
+
 

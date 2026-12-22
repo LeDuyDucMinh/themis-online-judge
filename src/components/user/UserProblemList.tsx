@@ -2,7 +2,12 @@ import React, { useState, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
 import { useUnifiedFeatures } from '../../context/UnifiedFeatureContext';
 import type { Problem } from '../../types/judge';
-import { isProblemInClass, isResourceOwnedByTeacher } from '../../types/judge';
+import {
+  formatProblemDisplayCode,
+  getDuplicateProblemCodeSet,
+  isProblemInClass,
+  isResourceOwnedByTeacher,
+} from '../../types/judge';
 import { storageService } from '../../services/storageService';
 import { ClassLeaderboard } from '../common/ClassLeaderboard';
 
@@ -77,6 +82,8 @@ export const UserProblemList: React.FC<UserProblemListProps> = ({
     if (subs.length === 0) return null;
     return Math.max(...subs.map((s) => s.totalPointsEarned));
   };
+
+  const duplicateCodes = useMemo(() => getDuplicateProblemCodeSet(problems), [problems]);
 
   const classScopedProblems = useMemo(() => {
     return activeClassId
@@ -334,7 +341,7 @@ export const UserProblemList: React.FC<UserProblemListProps> = ({
                     <span className="fj-mono fj-m">{index + 1}</span>
                     <div className="min-w-0">
                       <b className="fj-mono block truncate" title={prob.title}>
-                        {prob.code || prob.title}
+                        {formatProblemDisplayCode(prob, topics, { duplicateCodes }) || prob.title}
                       </b>
                       {showSubtitle && (
                         <span className="text-[12.5px] fj-m block truncate">{prob.title}</span>

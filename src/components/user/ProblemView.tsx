@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import type { Problem, Submission } from '../../types/judge';
+import {
+  formatProblemDisplayCode,
+  getDuplicateProblemCodeSet,
+  type Problem,
+  type Submission,
+} from '../../types/judge';
 import { useJudge } from '../../context/JudgeContext';
 import { MathRenderer } from '../common/MathRenderer';
 import { ThemisGradingTable } from './ThemisGradingTable';
@@ -40,6 +45,7 @@ export const ProblemView: React.FC<ProblemViewProps> = ({
     currentStudent,
     activeClass,
     topics,
+    problems,
     showToast,
     serverNowMs,
   } = useJudge();
@@ -76,6 +82,12 @@ export const ProblemView: React.FC<ProblemViewProps> = ({
     const found = topics.find((t) => t.id === problem.topicId);
     return found ? found.name : 'Bài tập lớp';
   }, [problem.topicId, topics]);
+
+  const duplicateCodes = useMemo(() => getDuplicateProblemCodeSet(problems), [problems]);
+  const displayProblemCode = useMemo(
+    () => formatProblemDisplayCode(problem, topics, { duplicateCodes }) || problem.code || problem.title,
+    [problem, topics, duplicateCodes]
+  );
 
   const handleCopy = (text: string, key: string) => {
     if (!text) return;
@@ -274,7 +286,7 @@ export const ProblemView: React.FC<ProblemViewProps> = ({
             >
               {contextLabel}
             </button>{' '}
-            / <span className="text-[#18181B] font-medium">{problem.code || problem.title}</span>
+            / <span className="text-[#18181B] font-medium">{displayProblemCode}</span>
           </>
         ) : (
           <>
@@ -285,7 +297,7 @@ export const ProblemView: React.FC<ProblemViewProps> = ({
             >
               Lớp {activeClass?.className || 'CPP04'} · {problemTopicName}
             </button>{' '}
-            / <span className="text-[#18181B] font-medium">{problem.code || problem.title}</span>
+            / <span className="text-[#18181B] font-medium">{displayProblemCode}</span>
           </>
         )}
       </p>
@@ -302,7 +314,7 @@ export const ProblemView: React.FC<ProblemViewProps> = ({
         }}
       >
         <h1 style={{ fontSize: 36, lineHeight: 1.2, margin: 0 }}>
-          {problem.code}
+          {displayProblemCode}
           {problem.title && problem.title.trim().toUpperCase() !== problem.code.trim().toUpperCase()
             ? ` · ${problem.title}`
             : ''}

@@ -150,7 +150,7 @@ export function computeClassStudentProgress(
       if (!uid || !keyToStudentId.has(uid)) return false;
       const pid = (sub.problemId || '').trim().toLowerCase();
       const pcode = (sub.problemCode || '').trim().toLowerCase();
-      return problemMap.has(pid) || problemCodeMap.has(pcode);
+      return pid ? problemMap.has(pid) : problemCodeMap.has(pcode);
     })
     .sort((a, b) => new Date(a.submittedAt || 0).getTime() - new Date(b.submittedAt || 0).getTime());
 
@@ -173,7 +173,7 @@ export function computeClassStudentProgress(
     if (sub.overallVerdict === 'AC') {
       const pid = (sub.problemId || '').trim().toLowerCase();
       const pcode = (sub.problemCode || '').trim().toLowerCase();
-      const prob = problemMap.get(pid) || problemCodeMap.get(pcode);
+      const prob = pid ? problemMap.get(pid) : problemCodeMap.get(pcode);
       if (prob && !acc.solvedMap.has(prob.id)) {
         acc.solvedMap.set(prob.id, prob.code || prob.title || prob.id);
         acc.lastSolvedAt = sub.submittedAt || acc.lastSolvedAt;

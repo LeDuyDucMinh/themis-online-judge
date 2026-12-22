@@ -2452,14 +2452,6 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
 
     const cleanCode = (probData.code || '').trim().toUpperCase().replace(/\s+/g, '_');
-    const duplicate = allProblems.find((p) => (p.code || '').trim().toUpperCase() === cleanCode);
-    if (duplicate) {
-      const dupTopic = duplicate.topicId ? allTopics.find((t) => t.id === duplicate.topicId) : null;
-      const topicInfo = dupTopic ? ` trong chủ đề "${dupTopic.name}"` : '';
-      const err = new Error(`Mã bài tập "${cleanCode}" đã tồn tại trên hệ thống${topicInfo}. Vui lòng chọn mã khác (ví dụ: CD2_${cleanCode}).`);
-      showToast('Trùng mã bài tập', err.message, 'warning');
-      throw err;
-    }
 
     let targetClassId = probData.classId;
     if (!targetClassId || targetClassId === 'class_default_faminh') {
@@ -2497,7 +2489,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       if (newProblem.testCases && newProblem.testCases.length > 0) {
         await apiService.saveTestCases(newProblem.id, newProblem.testCases);
       }
-      await storageService.saveProblems([newProblem, ...allProblems]);
+      await storageService.saveProblems([newProblem, ...allProblemsRef.current]);
 
       // 2. SAU KHI DATABASE LƯU XONG THÌ MỚI UPDATE STATE TRÊN GIAO DIỆN
       setAllProblems((prev) => [newProblem, ...prev]);
@@ -2506,7 +2498,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     } catch (err: unknown) {
       let msg = (err as Error)?.message || 'Lỗi khi lưu bài tập vào cơ sở dữ liệu';
       if (msg.includes('23505') || msg.includes('problems_code_key') || msg.includes('duplicate key')) {
-        msg = `Mã bài tập "${newProblem.code}" đã tồn tại trên hệ thống. Vui lòng chọn mã khác.`;
+        msg = 'Database Supabase vẫn còn ràng buộc chống trùng mã cũ (problems_code_key). Vui lòng chạy file SQL "supabase-allow-duplicate-problem-codes.sql" trong Supabase SQL Editor để cho phép lưu bài trùng mã.';
       }
       showToast('Lỗi thêm bài tập', msg, 'error');
       throw err;
@@ -2520,16 +2512,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if (!existing) return;
 
     if (updated.code) {
-      const cleanCode = updated.code.trim().toUpperCase().replace(/\s+/g, '_');
-      const duplicate = allProblems.find(
-        (p) => p.id !== id && (p.code || '').trim().toUpperCase() === cleanCode
-      );
-      if (duplicate) {
-        const err = new Error(`Mã bài tập "${cleanCode}" đã bị trùng với bài tập khác.`);
-        showToast('Trùng mã bài tập', err.message, 'warning');
-        throw err;
-      }
-      updated.code = cleanCode;
+      updated.code = updated.code.trim().toUpperCase().replace(/\s+/g, '_');
     }
 
     // BẢO VỆ TEST CASES: Không bao giờ để một cập nhật bài tập thông thường làm mất bộ test case đang có
@@ -2577,7 +2560,7 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     } catch (err: unknown) {
       let msg = (err as Error)?.message || 'Lỗi khi cập nhật bài tập vào Database';
       if (msg.includes('23505') || msg.includes('problems_code_key') || msg.includes('duplicate key')) {
-        msg = `Mã bài tập "${updatedProblem.code}" đã bị trùng với bài khác. Vui lòng chọn mã khác.`;
+        msg = 'Database Supabase vẫn còn ràng buộc chống trùng mã cũ (problems_code_key). Vui lòng chạy file SQL "supabase-allow-duplicate-problem-codes.sql" trong Supabase SQL Editor để cho phép lưu bài trùng mã.';
       }
       showToast('Lỗi cập nhật bài tập', msg, 'error');
       throw err;
