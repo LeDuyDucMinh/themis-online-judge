@@ -161,7 +161,7 @@ export const UnifiedJoinCodeModal: React.FC<UnifiedJoinCodeModalProps> = ({
         }
       } else {
         setErrorText(
-          res.message || `Không tìm thấy lớp, bộ đề hay khóa học nào khớp mã "${clean}".`
+          res.message || `Không tìm thấy lớp học hay bộ đề nào khớp mã "${clean}".`
         );
       }
     } finally {

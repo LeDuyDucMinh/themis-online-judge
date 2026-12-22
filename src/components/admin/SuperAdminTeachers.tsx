@@ -1,6 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useJudge } from '../../context/JudgeContext';
-import { courseService } from '../../services/courseService';
 import {
   isClassOwner,
   normalizeCoTeacherIds,
@@ -25,53 +24,10 @@ interface TeacherStatsRow {
 export const SuperAdminTeachers: React.FC<SuperAdminTeachersProps> = ({
   onOpenTeacherClasses,
 }) => {
-  const { teachers, allStudents, allClasses, getStudentsInClass, getPendingStudentsInClass, showToast } =
+  const { teachers, allStudents, allClasses, getStudentsInClass, getPendingStudentsInClass } =
     useJudge();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [allowedCourseEmails, setAllowedCourseEmails] = useState<Set<string>>(new Set());
-  const [togglingCourseEmail, setTogglingCourseEmail] = useState<string | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    courseService
-      .fetchCourseCreatorPermissions()
-      .then((res) => {
-        if (mounted) {
-          setAllowedCourseEmails(new Set(res.allowedTeacherEmails));
-        }
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const handleToggleCoursePermission = async (email: string, nextEnabled: boolean) => {
-    setTogglingCourseEmail(email);
-    try {
-      await courseService.setTeacherCoursePermission(email, nextEnabled);
-      setAllowedCourseEmails((prev) => {
-        const next = new Set(prev);
-        if (nextEnabled) next.add(email.toLowerCase());
-        else next.delete(email.toLowerCase());
-        return next;
-      });
-      showToast(
-        nextEnabled ? 'Đã cấp quyền tạo khóa học' : 'Đã thu hồi quyền tạo khóa học',
-        `Giáo viên ${email} ${nextEnabled ? 'đã được phép tạo và quản lý Khóa học.' : 'không còn quyền tạo Khóa học mới.'}`,
-        'success'
-      );
-    } catch (err: unknown) {
-      showToast(
-        'Không thể cập nhật quyền',
-        (err as Error)?.message || 'Vui lòng kiểm tra cấu hình SQL trên Supabase.',
-        'error'
-      );
-    } finally {
-      setTogglingCourseEmail(null);
-    }
-  };
 
   const teacherRows = useMemo<TeacherStatsRow[]>(() => {
     const map = new Map<string, TeacherStatsRow>();
@@ -192,14 +148,13 @@ export const SuperAdminTeachers: React.FC<SuperAdminTeachersProps> = ({
 
       {/* Bảng danh sách */}
       <div className="overflow-x-auto pt-1">
-        <div className="min-w-[920px]">
-          <div className="border-t-2 border-[#18181B] py-3 grid grid-cols-[40px_190px_220px_70px_80px_140px_1fr] items-center gap-3 text-[13px] text-[#52525B]">
+        <div className="min-w-[820px]">
+          <div className="border-t-2 border-[#18181B] py-3 grid grid-cols-[40px_200px_240px_80px_90px_1fr] items-center gap-3 text-[13px] text-[#52525B]">
             <div>#</div>
             <div>Giáo viên</div>
             <div>Email đăng nhập</div>
             <div className="text-right">Số lớp</div>
             <div className="text-right">Học sinh</div>
-            <div>Tạo khóa học</div>
             <div>Các lớp đang phụ trách</div>
           </div>
 
@@ -216,14 +171,10 @@ export const SuperAdminTeachers: React.FC<SuperAdminTeachersProps> = ({
             </div>
           ) : (
             <div className="divide-y divide-[#D4D4D8] border-b border-[#D4D4D8]">
-              {filteredRows.map((row, idx) => {
-                const canCreateCourse =
-                  row.role === 'admin' || allowedCourseEmails.has(row.email.toLowerCase());
-                const isToggling = togglingCourseEmail === row.email;
-                return (
+              {filteredRows.map((row, idx) => (
                 <div
                   key={row.email}
-                  className="py-4 grid grid-cols-[40px_190px_220px_70px_80px_140px_1fr] items-center gap-3 text-sm hover:bg-black/[0.01] transition-colors"
+                  className="py-4 grid grid-cols-[40px_200px_240px_80px_90px_1fr] items-center gap-3 text-sm hover:bg-black/[0.01] transition-colors"
                 >
                   <div className="text-sm text-[#52525B]">{idx + 1}</div>
 
@@ -250,36 +201,6 @@ export const SuperAdminTeachers: React.FC<SuperAdminTeachersProps> = ({
                     {row.studentCount}
                     {row.pendingCount > 0 && (
                       <span className="text-[11.5px] text-[#B35F00] ml-1">(+{row.pendingCount})</span>
-                    )}
-                  </div>
-
-                  <div>
-                    {row.role === 'admin' ? (
-                      <span className="text-xs font-semibold text-[#52525B]">Mặc định</span>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={isToggling}
-                        onClick={() =>
-                          void handleToggleCoursePermission(row.email, !canCreateCourse)
-                        }
-                        className={`px-2.5 py-1 rounded-[4px] border text-[12px] font-semibold cursor-pointer transition-colors disabled:opacity-50 ${
-                          canCreateCourse
-                            ? 'bg-[#E6F4EC] text-[#2F6B3F] border-[#A7F3D0] hover:bg-[#D1FAE5]'
-                            : 'bg-white text-[#52525B] border-[#D4D4D8] hover:border-[#18181B] hover:text-[#18181B]'
-                        }`}
-                        title={
-                          canCreateCourse
-                            ? 'Bấm để thu hồi quyền tạo khóa học'
-                            : 'Bấm để cấp quyền tạo khóa học'
-                        }
-                      >
-                        {isToggling
-                          ? 'Đang lưu...'
-                          : canCreateCourse
-                          ? 'Đã cấp quyền'
-                          : 'Chưa cấp'}
-                      </button>
                     )}
                   </div>
 
@@ -325,8 +246,7 @@ export const SuperAdminTeachers: React.FC<SuperAdminTeachersProps> = ({
                     )}
                   </div>
                 </div>
-                );
-              })}
+              ))}
             </div>
           )}
         </div>

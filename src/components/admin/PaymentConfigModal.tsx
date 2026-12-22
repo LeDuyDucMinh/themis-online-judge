@@ -331,8 +331,8 @@ export const PaymentConfigModal: React.FC<PaymentConfigModalProps> = ({ isOpen, 
     showToast(
       'Đã lưu thông tin chuyển khoản',
       exportedKb !== null
-        ? `Ảnh STK đã cắt gọn và nén còn ~${exportedKb} KB, áp dụng cho mọi khóa học.`
-        : 'Thông tin chuyển khoản đã áp dụng dùng chung cho mọi khóa học.',
+        ? `Ảnh STK đã cắt gọn và nén còn ~${exportedKb} KB, áp dụng cho Lớp học và Bộ đề.`
+        : 'Thông tin chuyển khoản đã áp dụng dùng chung cho Lớp học và Bộ đề.',
       'success'
     );
     onClose();
@@ -356,7 +356,7 @@ export const PaymentConfigModal: React.FC<PaymentConfigModalProps> = ({ isOpen, 
               Thông tin chuyển khoản &amp; Ảnh STK
             </h3>
             <p className="text-[13px] text-[#52525B] mt-1 mb-0">
-              Dùng chung cho tất cả khóa học. Kéo và phóng to ảnh để cắt gọn đúng vùng mã QR / STK.
+              Dùng chung cho Lớp học và Bộ đề. Kéo và phóng to ảnh để cắt gọn đúng vùng mã QR / STK.
             </p>
           </div>
           <button

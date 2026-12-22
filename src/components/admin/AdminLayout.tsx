@@ -14,12 +14,10 @@ export type AdminTabType =
   | 'problems'
   | 'exam_sets'
   | 'mock_exams'
-  | 'courses'
   | 'admin_overview'
   | 'admin_classes'
   | 'admin_topics'
   | 'admin_mock_exams'
-  | 'admin_courses'
   | 'admin_student_home'
   | 'admin_users'
   | 'admin_banners'
@@ -30,7 +28,6 @@ interface AdminLayoutProps {
   currentTab: AdminTabType;
   setCurrentTab: (tab: AdminTabType) => void;
   breadcrumb?: React.ReactNode;
-  canCreateCourses?: boolean;
   onResetEditing?: () => void;
   onSwitchToAdmin?: () => void;
   children: React.ReactNode;
@@ -40,7 +37,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   currentTab,
   setCurrentTab,
   breadcrumb,
-  canCreateCourses = false,
   onResetEditing,
   onSwitchToAdmin,
   children,
@@ -155,16 +151,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           isActive: currentTab === 'admin_mock_exams',
           onClick: () => navigate('admin_mock_exams'),
         },
-        ...(isSuperAdmin || canCreateCourses
-          ? [
-              {
-                id: 'admin_courses',
-                label: 'Khóa học',
-                isActive: currentTab === 'admin_courses',
-                onClick: () => navigate('admin_courses'),
-              },
-            ]
-          : []),
       ],
     },
     {
@@ -191,7 +177,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     if (currentTab === 'admin_classes') return 'Lớp học';
     if (currentTab === 'admin_topics') return 'Kho học liệu';
     if (currentTab === 'admin_mock_exams') return 'Thi thử';
-    if (currentTab === 'admin_courses') return 'Khóa học';
     if (isStudentHomeActive) return 'Trang chủ học sinh';
     if (currentTab === 'admin_users') return 'Tài khoản học sinh';
     if (currentTab === 'submissions') return 'Lịch sử nộp bài';
