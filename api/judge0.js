@@ -31,6 +31,8 @@ function isAllowedOrigin(origin) {
     if (host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0') return true;
     // Chấp nhận domain chính thức
     if (host === 'faminh.io.vn' || host.endsWith('.faminh.io.vn')) return true;
+    if (host === 'hethongfaminh.io.vn' || host.endsWith('.hethongfaminh.io.vn')) return true;
+    if (host === 'hethongfaminh-4f26c.web.app' || host === 'hethongfaminh-4f26c.firebaseapp.com') return true;
     // Chấp nhận các link Vercel preview / deployment
     if (host.endsWith('.vercel.app')) return true;
     // Biến môi trường tuỳ chỉnh nếu có
