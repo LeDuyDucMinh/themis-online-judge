@@ -439,6 +439,26 @@ export function resolveProblemByRef(
   return problems.find((p) => (p.code || '').trim().toUpperCase() === upperRef);
 }
 
+/**
+ * Kiểm tra một bài nộp có thuộc về một bài tập cụ thể hay không.
+ * - Nếu bài nộp có `problemId`: BẮT BUỘC khớp chính xác theo `problemId`
+ *   (tránh nhận nhầm trạng thái/điểm khi nhiều chủ đề có bài trùng mã như `BAI_01`).
+ * - Chỉ fallback so sánh theo `problemCode` cho bản ghi cũ không có `problemId`.
+ */
+export function isSubmissionForProblem(
+  submission: Pick<Submission, 'problemId' | 'problemCode'>,
+  problemId: string,
+  problemCode?: string
+): boolean {
+  const subPid = (submission.problemId || '').trim();
+  if (subPid) {
+    return subPid === (problemId || '').trim();
+  }
+  const subCode = (submission.problemCode || '').trim().toUpperCase();
+  const targetCode = (problemCode || '').trim().toUpperCase();
+  return Boolean(subCode && targetCode && subCode === targetCode);
+}
+
 export interface StorageFolderFileEntry {
   name: string;
   size: number;

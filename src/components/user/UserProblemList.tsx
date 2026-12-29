@@ -7,6 +7,7 @@ import {
   getDuplicateProblemCodeSet,
   isProblemInClass,
   isResourceOwnedByTeacher,
+  isSubmissionForProblem,
 } from '../../types/judge';
 import { storageService } from '../../services/storageService';
 import { ClassLeaderboard } from '../common/ClassLeaderboard';
@@ -59,7 +60,8 @@ export const UserProblemList: React.FC<UserProblemListProps> = ({
   }, [currentStudent]);
 
   const getProblemScore = (problemId: string) => {
-    let subs = submissions.filter((s) => s.problemId === problemId);
+    const prob = problems.find((p) => p.id === problemId);
+    let subs = submissions.filter((s) => isSubmissionForProblem(s, problemId, prob?.code));
     if (!isAdminAuthenticated && currentStudent) {
       const sId = (currentStudent.id || '').trim().toLowerCase();
       const sUser = (currentStudent.username || '').trim().toLowerCase();

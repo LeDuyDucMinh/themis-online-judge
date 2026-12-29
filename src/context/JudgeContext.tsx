@@ -16,6 +16,7 @@ import {
   normalizeCoTeacherIds,
   isClassOwner,
   isTeacherAssignedToClass,
+  isSubmissionForProblem,
 } from '../types/judge';
 import { storageService, resolveStudentFullName } from '../services/storageService';
 import { apiService } from '../services/apiService';
@@ -2994,8 +2995,8 @@ export const JudgeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     const prob = problems.find((p) => p.id === problemId);
     const maxPoints = prob?.totalPoints || 10;
 
-    let relevantSubs = submissions.filter(
-      (s) => s.problemId === problemId || (prob && s.problemCode && s.problemCode === prob.code)
+    let relevantSubs = submissions.filter((s) =>
+      isSubmissionForProblem(s, problemId, prob?.code)
     );
     if (!isAdminAuthenticated) {
       if (!currentStudent) return 'UNSOLVED';

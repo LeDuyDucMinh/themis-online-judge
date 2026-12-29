@@ -22,6 +22,7 @@ import {
   getDuplicateProblemCodeSet,
   formatProblemDisplayCode,
   resolveProblemByRef,
+  isSubmissionForProblem,
   classifyProblemStorageFolderFiles,
   type Problem,
   type Submission,
@@ -1246,6 +1247,16 @@ OUTPUT:
     assert.equal(resolveProblemByRef('TONG', sampleProblems)?.id, 'p1');
     assert.equal(resolveProblemByRef('tong', sampleProblems)?.id, 'p1');
     assert.equal(resolveProblemByRef('KHONG_CO', sampleProblems), undefined);
+  });
+
+  await runTest('Ma bai trung nhau: isSubmissionForProblem chi khop theo problemId khi co ID, fallback code cho ban ghi cu', () => {
+    const modernSub = { problemId: 'prob_cd1_bai01', problemCode: 'BAI_01' };
+    assert.equal(isSubmissionForProblem(modernSub, 'prob_cd1_bai01', 'BAI_01'), true);
+    assert.equal(isSubmissionForProblem(modernSub, 'prob_cd4_bai01', 'BAI_01'), false);
+
+    const legacySub = { problemId: '', problemCode: 'BAI_01' };
+    assert.equal(isSubmissionForProblem(legacySub, 'prob_cd4_bai01', 'BAI_01'), true);
+    assert.equal(isSubmissionForProblem(legacySub, 'prob_cd4_bai02', 'BAI_02'), false);
   });
 
   await runTest('Storage cleanup: classifyProblemStorageFolderFiles xoa dung file mo coi & ban cu', () => {
